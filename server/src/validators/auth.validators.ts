@@ -12,7 +12,12 @@ export type RegisterInput = z.output<typeof registerSchema>
 
 export const loginSchema = z.object({
   /** Email address or phone number. */
-  identifier: z.union([email, phone], 'Enter your email address or phone number'),
+  identifier: z.string().transform((value, context) => {
+    const result = value.includes('@') ? email.safeParse(value) : phone.safeParse(value)
+    if (result.success) return result.data
+    context.addIssue({ code: 'custom', message: 'Enter your email address or phone number' })
+    return z.NEVER
+  }),
   password: z.string().min(1, 'Enter your password').max(128),
 })
 export type LoginInput = z.output<typeof loginSchema>

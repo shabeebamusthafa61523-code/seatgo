@@ -1,3 +1,4 @@
+import { SignOutButton } from '@/components/auth/SignOutButton'
 import { RoleSwitchLink } from '@/components/profile/RoleSwitchLink'
 import { PersonalInfoCard } from '@/components/profile/PersonalInfoCard'
 import { SavedLocationsCard } from '@/components/profile/SavedLocationsCard'
@@ -68,6 +69,7 @@ export function ProfilePage() {
             </div>
           </Card>
           <RoleSwitchLink to="driver" />
+          <SignOutButton />
         </div>
       </div>
     </PageContainer>

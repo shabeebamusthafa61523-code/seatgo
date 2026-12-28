@@ -131,9 +131,19 @@ MongoDB (about 630 MB).
 
 TypeScript is pinned to 6.0.x because `typescript-eslint` does not support 7.x yet.
 
+## Sign-in
+
+Registration, sign-in, sign-out and session renewal use the API, so start the server first. The access token is
+kept in memory and the refresh token in an HTTP-only cookie: neither is in browser storage. Open the client at
+the address in `CLIENT_URL` (`localhost`, not `127.0.0.1`), or the browser will block the requests.
+
+Home, Explore, search and ride details are open to everyone. Other passenger pages need an account, and pages
+under `/driver` need the driver role. [docs/integration-map.md](docs/integration-map.md) lists which screens use
+the API and which still use demo data.
+
 ## Demo data
 
-The passenger screens do not call the API yet. `client/src/services/` returns fictional rides built in
+Apart from sign-in, the screens do not call the API yet. `client/src/services/` returns fictional rides built in
 `client/src/data/`, and bookings, profile and recent searches are kept in the browser's local storage.
 A simulated driver accepts each seat request after about 8 seconds. Clear the site's storage to start again.
 
@@ -143,8 +153,6 @@ To connect the real API, replace the function bodies in `client/src/services/`; 
 
 Both live in the same client and share its components. Passenger pages start at `/` and driver pages at
 `/driver`. Each has its own navigation, defined in `client/src/components/navItems.ts`, and each profile
-page links to the other side. The client has no sign-in yet, so anyone can open both.
-
-Driver demo data is kept in local storage under `seatgo-driver`. A simulated passenger asks for seats about
+page links to the other side. Driver demo data is kept in local storage under `seatgo-driver`. A simulated passenger asks for seats about
 10 seconds after a ride is posted. The two sides are not connected: posted rides do not appear in passenger
 search until the client uses the API. Drivers always show as "Not verified" because no documents are checked.

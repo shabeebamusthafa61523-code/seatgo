@@ -67,6 +67,8 @@ test('rejects invalid input, including query operators', async () => {
   const res = await post('/register/passenger', { ...newAccount(), password: 'short' }).expect(400)
   assert.equal(res.body.errors[0].path, 'password')
   await post('/login', { identifier: { $ne: null }, password: { $ne: null } }).expect(400)
+  const login = await post('/login', { identifier: '12345', password: 'x' }).expect(400)
+  assert.equal(login.body.errors[0].message, 'Enter your email address or phone number')
 })
 
 test('signs in by email or phone, and answers alike when it fails', async () => {

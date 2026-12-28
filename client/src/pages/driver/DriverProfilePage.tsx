@@ -1,4 +1,5 @@
 import { Camera } from 'lucide-react'
+import { SignOutButton } from '@/components/auth/SignOutButton'
 import { DriverInfoCard } from '@/components/driver/DriverInfoCard'
 import { LicenceCard } from '@/components/driver/LicenceCard'
 import { PhotoButton } from '@/components/driver/PhotoButton'
@@ -47,6 +48,7 @@ export function DriverProfilePage() {
               <VehiclesCard vehicles={vehicles.data} />
               <ReviewsCard profile={profile.data} />
               <RoleSwitchLink to="passenger" />
+              <SignOutButton />
             </div>
           </div>
         </>
