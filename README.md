@@ -1,0 +1,150 @@
+# SeatGo
+
+MERN application. `client/` and `server/` are independent npm projects.
+
+| App    | Stack                                                                                          |
+| ------ | ---------------------------------------------------------------------------------------------- |
+| client | React, Vite, TypeScript, Tailwind CSS, React Router, Zustand, TanStack Query, Axios, Lucide     |
+| server | Node.js, Express, TypeScript, Mongoose, Socket.IO, Zod                                         |
+
+## Requirements
+
+- Node.js 22.13 or newer
+- npm
+- A MongoDB Atlas cluster (or any MongoDB replica set: bookings use transactions)
+
+## Setup
+
+Install each app and create its `.env` from the example:
+
+```sh
+cd server
+npm install
+cp .env.example .env
+
+cd ../client
+npm install
+cp .env.example .env
+```
+
+Then set `MONGODB_URI` and `JWT_ACCESS_SECRET` in `server/.env`. In Atlas, allow your IP address under
+Network Access. The server creates its collections and indexes the first time it starts.
+
+## Development
+
+Run each app in its own terminal:
+
+```sh
+cd server
+npm run dev     # http://localhost:5000
+```
+
+```sh
+cd client
+npm run dev     # http://localhost:5173
+```
+
+Health check: <http://localhost:5000/api/health>
+
+## Scripts
+
+| Script              | client                       | server                  |
+| ------------------- | ---------------------------- | ----------------------- |
+| `npm run dev`       | Vite dev server              | Restart on change (tsx) |
+| `npm run build`     | Type-check and build `dist/` | Compile to `dist/`      |
+| `npm run typecheck` | Type-check                   | Type-check              |
+| `npm run lint`      | ESLint                       | ESLint                  |
+| `npm run preview`   | Serve the build              | -                       |
+| `npm start`         | -                            | Run the build           |
+| `npm test`          | -                            | API tests               |
+| `npm run create-admin` | -                         | Create an admin account |
+
+## Environment variables
+
+**client/.env** (public: bundled into the browser)
+
+| Variable       | Default                     |
+| -------------- | --------------------------- |
+| `VITE_API_URL` | `http://localhost:5000/api` |
+
+**server/.env**
+
+| Variable               | Default                 | Notes                                          |
+| ---------------------- | ----------------------- | ---------------------------------------------- |
+| `MONGODB_URI`          | required                | Atlas connection string                        |
+| `JWT_ACCESS_SECRET`    | required                | At least 32 random characters                  |
+| `NODE_ENV`             | `development`           | `production` makes the refresh cookie `Secure` |
+| `PORT`                 | `5000`                  |                                                |
+| `CLIENT_URL`           | `http://localhost:5173` | The only origin CORS allows                    |
+| `ACCESS_TOKEN_MINUTES` | `15`                    |                                                |
+| `REFRESH_TOKEN_DAYS`   | `30`                    |                                                |
+| `COOKIE_SAME_SITE`     | `strict`                | `strict`, `lax` or `none`                      |
+| `TRUST_PROXY_HOPS`     | `0`                     | Proxies in front of the server                 |
+
+## API
+
+All paths start with `/api`. Send the access token as `Authorization: Bearer <token>`. The refresh token is
+an HTTP-only cookie, so browser requests to `/auth` need `withCredentials: true`.
+
+| Path                                      | Methods          | Who       | Purpose                                      |
+| ----------------------------------------- | ---------------- | --------- | -------------------------------------------- |
+| `/health`                                 | GET              | anyone    | Server and database status                   |
+| `/auth/register/passenger`, `.../driver`  | POST             | anyone    | Create an account and sign in                |
+| `/auth/login`, `/refresh`, `/logout`      | POST             | anyone    | Email or phone, and password                 |
+| `/users/me`                               | GET, PATCH       | signed in | Name, email, phone, photo                    |
+| `/users/me/passenger`                     | GET, PATCH       | passenger | Language, saved places, settings             |
+| `/users/me/driver`                        | POST             | passenger | Start driving with the same account          |
+| `/driver/profile`                         | GET, PATCH       | driver    | Licence, experience, verification status     |
+| `/driver/vehicles`, `/:id`                | GET, POST, PUT   | driver    |                                              |
+| `/driver/documents`                       | GET, POST        | driver    | Links to licence and vehicle documents       |
+| `/driver/verification`                    | POST             | driver    | Ask an admin to review the account           |
+| `/driver/rides`, `/:id`                   | GET, POST        | driver    | Own rides, publish a ride                    |
+| `/driver/rides/:id/start` `complete` `cancel` | POST         | driver    |                                              |
+| `/driver/requests`, `/:code/accept` `reject` | GET, POST     | driver    | Booking requests                             |
+| `/driver/reviews`, `/drivers/:id/reviews` | GET              | driver, anyone |                                         |
+| `/rides/search`                           | GET              | anyone    | `from` (or `lat`, `lng`, `radiusKm`), `to`, `date`, `passengers` |
+| `/rides/nearby`, `/rides/:id`             | GET              | anyone    |                                              |
+| `/bookings`, `/:code`                     | GET, POST        | passenger | Own bookings, request seats                  |
+| `/bookings/:code/cancel` `review`         | POST             | passenger |                                              |
+| `/notifications`, `/notifications/read`   | GET, POST        | signed in |                                              |
+| `/admin/drivers`, `/:id`, `/:id/verification` | GET, PATCH   | admin     | Review drivers                               |
+| `/admin/documents/:id`                    | PATCH            | admin     | Approve or reject a document                 |
+| `/admin/users`, `/:id/status`             | GET, PATCH       | admin     | Suspend or restore an account                |
+
+Socket.IO needs `auth: { token }` and sends a `notification` event for each new notification.
+
+### Driver verification
+
+Nobody is verified automatically. A driver adds a licence and a vehicle, submits a document for each, and asks
+for verification. An admin approves the documents and then the driver. Only then can the driver publish rides,
+and only with an approved vehicle. A new licence number or number plate has to be approved again.
+
+There is no way to sign up as an admin. Set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE` and `ADMIN_PASSWORD` in
+`server/.env`, run `npm run create-admin`, then remove them.
+
+### Tests
+
+`npm test` starts a temporary MongoDB on your computer and never uses `MONGODB_URI`. The first run downloads
+MongoDB (about 630 MB).
+
+## Notes
+
+TypeScript is pinned to 6.0.x because `typescript-eslint` does not support 7.x yet.
+
+## Demo data
+
+The passenger screens do not call the API yet. `client/src/services/` returns fictional rides built in
+`client/src/data/`, and bookings, profile and recent searches are kept in the browser's local storage.
+A simulated driver accepts each seat request after about 8 seconds. Clear the site's storage to start again.
+
+To connect the real API, replace the function bodies in `client/src/services/`; hooks and pages stay the same.
+
+## Passenger and driver apps
+
+Both live in the same client and share its components. Passenger pages start at `/` and driver pages at
+`/driver`. Each has its own navigation, defined in `client/src/components/navItems.ts`, and each profile
+page links to the other side. The client has no sign-in yet, so anyone can open both.
+
+Driver demo data is kept in local storage under `seatgo-driver`. A simulated passenger asks for seats about
+10 seconds after a ride is posted. The two sides are not connected: posted rides do not appear in passenger
+search until the client uses the API. Drivers always show as "Not verified" because no documents are checked.

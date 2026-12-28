@@ -1,0 +1,62 @@
+import type { ClientSession } from 'mongoose'
+import { DriverProfileModel } from '../models/DriverProfile.js'
+import { PassengerProfileModel } from '../models/PassengerProfile.js'
+import { UserModel, type Role, type User } from '../models/User.js'
+import { AppError } from '../utils/AppError.js'
+import { hashPassword, verifyPassword } from '../utils/password.js'
+import { inTransaction } from '../utils/transaction.js'
+import type { LoginInput, RegisterInput } from '../validators/auth.validators.js'
+import { toUserView } from './profile.service.js'
+import { createAccessToken, createSession, rotateSession } from './token.service.js'
+
+export async function createUser(
+  { password, ...details }: RegisterInput,
+  roles: Role[],
+  session: ClientSession,
+) {
+  const passwordHash = await hashPassword(password)
+  const [user] = await UserModel.create([{ ...details, roles, passwordHash }], { session })
+  if (!user) throw new Error('The account was not created')
+  return user
+}
+
+async function signIn(user: User & { _id: { toString(): string } }) {
+  const userId = user._id.toString()
+  return {
+    refreshToken: await createSession(userId),
+    body: { user: toUserView(user), accessToken: createAccessToken(userId) },
+  }
+}
+
+/** Drivers can also travel, so every new account gets a passenger profile. */
+export async function register(input: RegisterInput, role: 'passenger' | 'driver') {
+  const user = await inTransaction(async (session) => {
+    const roles: Role[] = role === 'driver' ? ['passenger', 'driver'] : ['passenger']
+    const created = await createUser(input, roles, session)
+    await PassengerProfileModel.create([{ user: created._id }], { session })
+    // Starts as "unverified". Only an admin can change that.
+    if (role === 'driver') await DriverProfileModel.create([{ user: created._id }], { session })
+    return created
+  })
+  return signIn(user)
+}
+
+export async function login({ identifier, password }: LoginInput) {
+  const field = identifier.includes('@') ? 'email' : 'phone'
+  const user = await UserModel.findOne({ [field]: identifier }).select('+passwordHash')
+  const isValid = await verifyPassword(user?.passwordHash, password)
+  // The same answer for an unknown account and a wrong password.
+  if (!user || !isValid) throw new AppError(401, 'Those sign-in details are not correct')
+  if (user.status !== 'active') throw new AppError(403, 'This account is suspended')
+  return signIn(user)
+}
+
+export async function refresh(refreshToken: string) {
+  const { userId, token } = await rotateSession(refreshToken)
+  const user = await UserModel.findById(userId)
+  if (user?.status !== 'active') throw new AppError(401, 'Sign in to continue')
+  return {
+    refreshToken: token,
+    body: { user: toUserView(user), accessToken: createAccessToken(userId) },
+  }
+}
