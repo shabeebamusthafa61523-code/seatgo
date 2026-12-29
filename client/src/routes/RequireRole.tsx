@@ -1,5 +1,6 @@
 import { ShieldX } from 'lucide-react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { SignOutButton } from '@/components/auth/SignOutButton'
 import type { Role } from '@/components/navItems'
 import { SkeletonList } from '@/components/ui/Skeleton'
 import { ErrorState, StateMessage } from '@/components/ui/StateMessage'
@@ -34,7 +35,9 @@ export function RequireRole({ role }: { role: Role }) {
           icon={ShieldX}
           title="Not available for this account"
           body="Sign in with a passenger or driver account to open this page."
-        />
+        >
+          <SignOutButton redirectTo="/login" />
+        </StateMessage>
       )}
     </PageContainer>
   )

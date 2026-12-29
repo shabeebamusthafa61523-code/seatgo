@@ -3,9 +3,9 @@ import { Button } from '@/components/ui/Button'
 import { useLogout } from '@/hooks/useAuth'
 import { useUiStore } from '@/stores/ui.store'
 
-export function SignOutButton() {
+export function SignOutButton({ redirectTo }: { redirectTo?: string }) {
   const showToast = useUiStore((state) => state.showToast)
-  const { mutate, isPending } = useLogout()
+  const { mutate, isPending } = useLogout(redirectTo)
 
   return (
     <Button

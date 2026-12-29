@@ -14,7 +14,8 @@ export const useRegister = () =>
 
 export const useBecomeDriver = () => useMutation({ mutationFn: becomeDriver })
 
-export function useLogout() {
+/** Goes to the home page after signing out, or on to `redirectTo`. */
+export function useLogout(redirectTo = '/') {
   const navigate = useNavigate()
   return useMutation({
     mutationFn: async () => {
@@ -23,6 +24,8 @@ export function useLogout() {
       // sure the page is really gone before the session is.
       await navigate('/', { flushSync: true })
       authService.endSession()
+      // Only now: the sign-in page sends anyone who is still signed in back home.
+      if (redirectTo !== '/') await navigate(redirectTo, { replace: true })
     },
   })
 }
