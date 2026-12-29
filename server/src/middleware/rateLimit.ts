@@ -19,6 +19,7 @@ function createLimiter(limit: number, options: Partial<Options> = {}) {
 export const apiLimiter = createLimiter(1500)
 export const registerLimiter = createLimiter(10)
 export const refreshLimiter = createLimiter(100)
+export const adminPinLimiter = createLimiter(20, { skipSuccessfulRequests: true })
 
 /** Counts failed sign-ins only: by address, and by account to slow down spread-out guessing. */
 export const loginLimiters = [
