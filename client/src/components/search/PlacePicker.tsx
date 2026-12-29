@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { Bookmark, MapPin, Search } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Bookmark, LocateFixed, MapPin, Search } from 'lucide-react'
 import { Sheet } from '@/components/ui/Sheet'
 import { PLACES, getPlace } from '@/data/places'
 import { usePassengerProfile } from '@/hooks/useProfile'
+import { formatDistanceKm, haversineKm } from '@/lib/geo'
 import type { PlaceId } from '@/types/ride'
 
 interface PlacePickerProps {
@@ -42,13 +43,53 @@ type PlaceListProps = Required<Pick<PlacePickerProps, 'exclude' | 'showSaved' | 
 
 function PlaceList({ exclude, showSaved, onSelect }: PlaceListProps) {
   const [term, setTerm] = useState('')
+  const [coords, setCoords] = useState<[number, number] | null>(null)
+  const [isLocating, setIsLocating] = useState(false)
+  const [gpsError, setGpsError] = useState<string>()
   const savedLocations = usePassengerProfile().data?.savedLocations ?? []
   const needle = term.trim().toLowerCase()
-  const matches = PLACES.filter(
-    ({ id, name, nameMl, stops }) =>
-      !exclude.includes(id) &&
-      [name, nameMl, ...stops].some((text) => text.toLowerCase().includes(needle)),
-  )
+
+  function requestGpsLocation() {
+    if (!('geolocation' in navigator)) {
+      setGpsError('GPS is not supported on this device or browser.')
+      return
+    }
+    setIsLocating(true)
+    setGpsError(undefined)
+    navigator.geolocation.getCurrentPosition(
+      ({ coords: pos }) => {
+        setCoords([pos.longitude, pos.latitude])
+        setIsLocating(false)
+      },
+      (error) => {
+        setIsLocating(false)
+        if (error.code === error.PERMISSION_DENIED) {
+          setGpsError('Location access is blocked. Please turn on GPS and allow location permission to see nearby towns.')
+        } else if (error.code === error.POSITION_UNAVAILABLE) {
+          setGpsError('Location is unavailable. Please turn on your device GPS and try again.')
+        } else {
+          setGpsError('Could not get your location in time. Please check that GPS is turned on and try again.')
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+    )
+  }
+
+  const matches = useMemo(() => {
+    const filtered = PLACES.filter(
+      ({ id, name, nameMl, district, stops }) =>
+        !exclude.includes(id) &&
+        [name, nameMl, district, ...stops].some((text) => text.toLowerCase().includes(needle)),
+    ).map((place) => ({
+      place,
+      distanceKm: coords ? haversineKm(coords, place.coordinates) : undefined,
+    }))
+
+    if (coords) {
+      filtered.sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0))
+    }
+    return filtered
+  }, [coords, exclude, needle])
 
   return (
     // The fixed height stops the sheet from jumping while typing.
@@ -64,6 +105,27 @@ function PlaceList({ exclude, showSaved, onSelect }: PlaceListProps) {
           className="min-h-12 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted"
         />
       </label>
+
+      <div className="mt-3">
+        <button
+          type="button"
+          disabled={isLocating}
+          onClick={requestGpsLocation}
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary/25 bg-mint px-4 text-sm font-semibold text-primary-dark transition hover:bg-mint/80 disabled:opacity-60"
+        >
+          <LocateFixed className="size-4 shrink-0" aria-hidden />
+          {isLocating
+            ? 'Finding your location…'
+            : coords
+              ? 'Showing nearby towns (tap to refresh GPS)'
+              : 'Turn on GPS to find nearby towns'}
+        </button>
+        {gpsError && (
+          <p role="alert" className="mt-2 rounded-xl bg-accent-soft px-3 py-2 text-xs font-semibold text-accent-ink">
+            {gpsError}
+          </p>
+        )}
+      </div>
 
       {showSaved && !needle && savedLocations.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
@@ -81,8 +143,14 @@ function PlaceList({ exclude, showSaved, onSelect }: PlaceListProps) {
         </div>
       )}
 
-      <ul className="mt-3 pb-4">
-        {matches.map(({ id, name, nameMl, district }) => (
+      {coords && !needle && matches.length > 0 && (
+        <p className="mt-4 px-2 text-xs font-bold uppercase tracking-wide text-muted">
+          Nearby towns
+        </p>
+      )}
+
+      <ul className="mt-2 pb-4">
+        {matches.map(({ place: { id, name, nameMl, district }, distanceKm }) => (
           <li key={id}>
             <button
               type="button"
@@ -94,7 +162,9 @@ function PlaceList({ exclude, showSaved, onSelect }: PlaceListProps) {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{name}</span>
-                <span className="block text-sm text-muted">{district}</span>
+                <span className="block text-sm text-muted">
+                  {distanceKm !== undefined ? `${formatDistanceKm(distanceKm)} · ${district}` : district}
+                </span>
               </span>
               <span lang="ml" className="text-sm text-muted">
                 {nameMl}

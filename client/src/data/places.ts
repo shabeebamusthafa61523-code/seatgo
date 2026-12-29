@@ -6,6 +6,7 @@ export const PLACES: Place[] = [
     name: 'Perinthalmanna',
     nameMl: 'പെരിന്തൽമണ്ണ',
     district: 'Malappuram district',
+    coordinates: [76.2254, 10.976],
     stops: ['KSRTC Bus Stand', 'Angadippuram Railway Station', 'Moulana Hospital Junction'],
   },
   {
@@ -13,6 +14,7 @@ export const PLACES: Place[] = [
     name: 'Manjeri',
     nameMl: 'മഞ്ചേരി',
     district: 'Malappuram district',
+    coordinates: [76.12, 11.1203],
     stops: ['Kacheripady Bus Stand', 'Government Medical College', 'Central Junction'],
   },
   {
@@ -20,6 +22,7 @@ export const PLACES: Place[] = [
     name: 'Malappuram',
     nameMl: 'മലപ്പുറം',
     district: 'Malappuram district',
+    coordinates: [76.0711, 11.051],
     stops: ['Kunnummal KSRTC Stand', 'Kottappadi', 'Up Hill Civil Station'],
   },
   {
@@ -27,6 +30,7 @@ export const PLACES: Place[] = [
     name: 'Kozhikode',
     nameMl: 'കോഴിക്കോട്',
     district: 'Kozhikode district',
+    coordinates: [75.7804, 11.2588],
     stops: ['Mavoor Road Bus Stand', 'Kozhikode Railway Station', 'Medical College Junction'],
   },
   {
@@ -34,6 +38,7 @@ export const PLACES: Place[] = [
     name: 'Kochi',
     nameMl: 'കൊച്ചി',
     district: 'Ernakulam district',
+    coordinates: [76.2673, 9.9312],
     stops: ['Vyttila Mobility Hub', 'Edappally Junction', 'Ernakulam Junction Station'],
   },
   {
@@ -41,6 +46,7 @@ export const PLACES: Place[] = [
     name: 'Thrissur',
     nameMl: 'തൃശ്ശൂർ',
     district: 'Thrissur district',
+    coordinates: [76.2144, 10.5276],
     stops: ['Swaraj Round', 'Sakthan Bus Stand', 'Thrissur Railway Station'],
   },
 ]
