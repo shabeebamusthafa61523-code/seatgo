@@ -13,6 +13,8 @@ export interface Place {
   name: string
   nameMl: string
   district: string
+  /** Longitude, then latitude (matching server/src/data/places.ts). */
+  coordinates: [number, number]
   /** Well-known pickup and drop-off points. */
   stops: string[]
 }
