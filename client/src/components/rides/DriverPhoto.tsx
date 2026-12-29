@@ -31,16 +31,15 @@ interface DriverPhotoProps {
 
 /** The driver's photo, or an illustrated portrait until one is uploaded. */
 export function DriverPhoto({ driver, className = 'size-12' }: DriverPhotoProps) {
-  const label = `Photo of ${driver.name}`
   const shape = `${className} shrink-0 rounded-full`
   if (driver.photoUrl) {
-    return <img src={driver.photoUrl} alt={label} className={`${shape} object-cover`} />
+    return <img src={driver.photoUrl} alt={`Photo of ${driver.name}`} className={`${shape} object-cover`} />
   }
 
-  const index = (Number(driver.id.slice(1)) - 1) % PORTRAITS.length
+  const index = parseInt(driver.id.slice(-6), 16) % PORTRAITS.length || 0
   const { background, skin, hair, shirt, longHair, moustache, beard } = PORTRAITS[index]
   return (
-    <svg viewBox="0 0 64 64" role="img" aria-label={label} className={`${shape} overflow-hidden`}>
+    <svg viewBox="0 0 64 64" role="img" aria-label={`Drawing in place of a photo of ${driver.name}`} className={`${shape} overflow-hidden`}>
       <rect width="64" height="64" fill={background} />
       {longHair && <path d="M16 28C16 12 48 12 48 28V50H16Z" fill={hair} />}
       <path d="M8 66C8 51 19 47 32 47S56 51 56 66Z" fill={shirt} />

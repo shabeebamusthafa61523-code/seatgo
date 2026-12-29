@@ -6,6 +6,7 @@ import { driverRouter } from './driver.routes.js'
 import { healthRouter } from './health.routes.js'
 import { notificationRouter } from './notification.routes.js'
 import { publicDriverRouter, rideRouter } from './ride.routes.js'
+import { uploadRouter } from './upload.routes.js'
 import { userRouter } from './user.routes.js'
 
 export const apiRouter = Router()
@@ -18,4 +19,5 @@ apiRouter.use('/drivers', publicDriverRouter)
 apiRouter.use('/rides', rideRouter)
 apiRouter.use('/bookings', bookingRouter)
 apiRouter.use('/notifications', notificationRouter)
+apiRouter.use('/uploads', uploadRouter)
 apiRouter.use('/admin', adminRouter)

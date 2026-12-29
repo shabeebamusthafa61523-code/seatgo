@@ -7,7 +7,8 @@ export function Rating({ value }: { value: number }) {
     <span className="inline-flex items-center gap-1 text-sm font-bold tabular-nums">
       <Star className="size-4 fill-accent text-accent" aria-hidden />
       <span className="sr-only">Rated</span>
-      {value.toFixed(1)}
+      {/* The lowest rating is 1, so 0 means that nobody has rated this person. */}
+      {value > 0 ? value.toFixed(1) : 'New'}
     </span>
   )
 }

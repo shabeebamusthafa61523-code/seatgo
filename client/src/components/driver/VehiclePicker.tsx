@@ -24,7 +24,10 @@ export function VehiclePicker({ vehicles, value, error, onChange }: VehiclePicke
             <VehiclePhoto vehicle={vehicle} className="h-12 w-16" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-bold">{vehicle.model}</span>
-              <span className="block text-sm text-muted">{vehicle.registration}</span>
+              <span className="block text-sm text-muted">
+                {vehicle.registration}
+                {!vehicle.isApproved && ', not approved yet'}
+              </span>
             </span>
             <input
               type="radio"

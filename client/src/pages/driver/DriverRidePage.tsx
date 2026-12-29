@@ -191,6 +191,9 @@ function RideActions({ ride }: { ride: DriverRide }) {
         </Button>
       ) : (
         <>
+          <ButtonLink to={`/driver/rides/${ride.id}/edit`} variant="secondary" className="mb-3 w-full">
+            Edit ride
+          </ButtonLink>
           <div className="grid grid-cols-2 gap-3">
             <Button variant="danger" onClick={() => ask('cancel')}>
               Cancel ride

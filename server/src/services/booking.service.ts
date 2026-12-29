@@ -43,7 +43,7 @@ async function toPassengerBooking(booking: BookingDocument) {
 }
 
 export async function createBooking(passenger: string, input: CreateBookingInput) {
-  const { rideId, seats, pickup, dropoff } = input
+  const { rideId, seats, pickup, dropoff, ...expected } = input
   const { name, phone } = await getUser(passenger)
 
   const { booking, notifications } = await inTransaction(async (session) => {
@@ -54,6 +54,13 @@ export async function createBooking(passenger: string, input: CreateBookingInput
     }
     if (!(await isDriverAvailable(ride.driver.toString(), session))) {
       throw new AppError(409, 'This ride is no longer listed.')
+    }
+    // Drivers can edit a ride, so make sure the passenger agreed to what it says now.
+    const isStale =
+      (expected.farePerSeat !== undefined && expected.farePerSeat !== ride.farePerSeat) ||
+      (expected.departsAt !== undefined && expected.departsAt !== ride.departureAt.getTime())
+    if (isStale) {
+      throw new AppError(409, 'The driver has just changed this ride. Check the new details and try again.')
     }
     if (seats > freeSeats(ride)) {
       throw new AppError(409, 'Those seats were just taken. Please choose fewer seats.')
@@ -193,6 +200,39 @@ export async function answerRequest(driver: string, code: string, accept: boolea
             ? `Your ${booking.seats === 1 ? 'seat is' : `${booking.seats} seats are`} confirmed`
             : 'Request not accepted',
           body: `${describeRoute(ride)}, ${formatDateTime(ride.departureAt)}.`,
+          link: `/bookings/${booking.code}`,
+        },
+      ],
+      session,
+    )
+    return { booking, notifications: saved }
+  })
+
+  pushNotifications(notifications)
+  const [view] = await toBookingRequests([booking])
+  return view
+}
+
+/** Lets a driver give up an accepted booking, as passengers can, until the ride starts. */
+export async function cancelAccepted(driver: string, code: string) {
+  const { booking, notifications } = await inTransaction(async (session) => {
+    const { booking, ride } = await lockBooking({ code, driver }, session)
+    if (booking.status !== 'confirmed') {
+      throw new AppError(409, 'This booking can no longer be cancelled.')
+    }
+    booking.set({ status: 'cancelled', cancelledBy: 'driver' })
+    await booking.save({ session })
+    await RideModel.updateOne(
+      { _id: ride._id },
+      { $inc: { bookedSeats: -booking.seats } },
+      { session },
+    )
+    const saved = await saveNotifications(
+      [
+        {
+          user: booking.passenger,
+          title: 'Your driver cancelled your booking',
+          body: `${describeRoute(ride)}, ${formatDateTime(ride.departureAt)}. You have nothing to pay.`,
           link: `/bookings/${booking.code}`,
         },
       ],

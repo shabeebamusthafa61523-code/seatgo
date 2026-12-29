@@ -2,25 +2,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as bookingsService from '@/services/bookings.service'
 import type { Booking } from '@/types/booking'
 
-/** While a request is pending, check often for the driver's answer. */
-const PENDING_REFRESH_MS = 2000
 
-const isPending = (booking: Booking) => booking.status === 'requested'
-
+/** The driver's answer arrives through services/live.service. */
 export function useBookings() {
-  return useQuery({
-    queryKey: ['bookings', 'list'],
-    queryFn: bookingsService.getBookings,
-    refetchInterval: ({ state }) => (state.data?.some(isPending) ? PENDING_REFRESH_MS : false),
-  })
+  return useQuery({ queryKey: ['bookings', 'list'], queryFn: bookingsService.getBookings })
 }
 
 export function useBooking(id: string) {
   return useQuery({
     queryKey: ['bookings', 'detail', id],
     queryFn: () => bookingsService.getBooking(id),
-    refetchInterval: ({ state }) =>
-      state.data && isPending(state.data) ? PENDING_REFRESH_MS : false,
   })
 }
 
@@ -30,8 +21,10 @@ function useBookingMutation<Input>(mutationFn: (input: Input) => Promise<Booking
     mutationFn,
     onSuccess: (booking) => {
       queryClient.setQueryData(['bookings', 'detail', booking.id], booking)
-      // Seats, lists and notifications all depend on bookings.
-      for (const key of ['bookings', 'rides', 'notifications']) {
+    },
+    // After a refusal too, which often means that the screen is out of date.
+    onSettled: () => {
+      for (const key of ['bookings', 'rides']) {
         void queryClient.invalidateQueries({ queryKey: [key] })
       }
     },

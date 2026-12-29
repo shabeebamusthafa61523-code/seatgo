@@ -91,7 +91,8 @@ const loadRides = (bookings: BookingDocument[]) =>
 
 /** Bookings as passengers see them. */
 export async function toPassengerBookings(bookings: BookingDocument[]) {
-  const rides = await toPassengerRides(await loadRides(bookings))
+  const documents = await loadRides(bookings)
+  const rides = await toPassengerRides(documents)
 
   return bookings.flatMap((booking) => {
     const ride = rides.find(({ id }) => booking.ride.equals(id))
@@ -106,6 +107,7 @@ export async function toPassengerBookings(bookings: BookingDocument[]) {
       dropoff: booking.dropoff,
       passenger: { name: booking.contact.name, phone: formatPhone(booking.contact.phone) },
       status: isRejected ? 'cancelled' : booking.status,
+      rideStatus: documents.find(({ _id }) => _id.equals(booking.ride))?.status,
       cancelledBy: isRejected ? 'driver' : booking.cancelledBy,
       requestedAt: booking.createdAt.getTime(),
       updatedAt: booking.updatedAt.getTime(),

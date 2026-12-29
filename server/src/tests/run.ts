@@ -39,6 +39,11 @@ const child = spawn(
       REFRESH_TOKEN_DAYS: '30',
       COOKIE_SAME_SITE: 'strict',
       TRUST_PROXY_HOPS: '1',
+      CLOUDINARY_CLOUD_NAME: 'test-cloud',
+      CLOUDINARY_API_KEY: 'test-key-12345',
+      CLOUDINARY_API_SECRET: 'test-secret-never-exposed-to-client',
+      DOCUMENT_RETENTION_DAYS: '365',
+      DOCUMENT_URL_TTL_SECONDS: '300',
     },
   },
 )

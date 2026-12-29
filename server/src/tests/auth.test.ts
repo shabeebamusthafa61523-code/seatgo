@@ -67,9 +67,38 @@ test('rejects invalid input, including query operators', async () => {
   const res = await post('/register/passenger', { ...newAccount(), password: 'short' }).expect(400)
   assert.equal(res.body.errors[0].path, 'password')
   await post('/login', { identifier: { $ne: null }, password: { $ne: null } }).expect(400)
+  const login = await post('/login', { identifier: '12345', password: 'x' }).expect(400)
+  assert.equal(login.body.errors[0].message, 'Enter a 10-digit Indian mobile number')
 })
 
-test('signs in by email or phone, and answers alike when it fails', async () => {
+test('registers with only a name, phone number and password', async () => {
+  // Two of them: a missing email must not count as a repeated one.
+  for (const role of ['passenger', 'driver']) {
+    const { name, phone, password } = newAccount()
+    const res = await post(`/register/${role}`, { name, phone, password }).expect(201)
+    assert.equal('email' in res.body.user, false)
+    const login = await post('/login', { identifier: phone, password }).expect(200)
+    assert.equal(login.body.user.id, res.body.user.id)
+    await refresh(cookieOf(login)).expect(200)
+  }
+  const { name, email, password } = newAccount()
+  const res = await post('/register/passenger', { name, email, password }).expect(400)
+  assert.equal(res.body.errors[0].path, 'phone')
+})
+
+test('every way of writing a phone number leads to the same account', async () => {
+  const { account } = await signUp('passenger')
+  const [a, b] = [account.phone.slice(0, 5), account.phone.slice(5)]
+  for (const phone of [`${a} ${b}`, `+91 ${a}-${b}`, `91${a}${b}`, `0${a}${b}`, `0091 ${a} ${b}`, `(${a}) ${b}`]) {
+    await post('/login', { identifier: phone, password: PASSWORD }).expect(200)
+    await post('/register/passenger', { ...newAccount(), phone }).expect(409)
+  }
+  for (const phone of ['+971501234567', '5876543210', '98765', '+0 9876543210']) {
+    await post('/register/passenger', { ...newAccount(), phone }).expect(400)
+  }
+})
+
+test('signs in by phone or email, and answers alike when it fails', async () => {
   const { account } = await signUp('passenger')
   await post('/login', { identifier: account.email, password: PASSWORD }).expect(200)
   await post('/login', { identifier: account.phone, password: PASSWORD }).expect(200)
@@ -162,6 +191,23 @@ test('limits repeated failed sign-ins to one account from many addresses', async
   const attempt = () => post('/login', { identifier: account.email, password: 'wrong' })
   for (let i = 0; i < 10; i++) await attempt().expect(401)
   await attempt().expect(429)
+})
+
+test('counts failed sign-ins by phone and by email together', async () => {
+  const { account } = await signUp('passenger')
+  const attempt = (identifier: string) => post('/login', { identifier, password: 'wrong' })
+  for (let i = 0; i < 5; i++) {
+    await attempt(account.phone).expect(401)
+    await attempt(account.email).expect(401)
+  }
+  await attempt(account.phone).expect(429)
+  await attempt(account.email).expect(429)
+  // Nothing in a normal answer links the two.
+  const other = (await signUp('passenger')).account
+  const policies = [await attempt(other.phone), await attempt(other.email)].map(
+    (res) => res.get('RateLimit-Policy') ?? '',
+  )
+  assert.doesNotMatch(policies.join(), /"10-in/)
 })
 
 test('limits registrations from one address', async () => {

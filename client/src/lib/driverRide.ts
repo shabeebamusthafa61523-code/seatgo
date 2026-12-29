@@ -1,4 +1,4 @@
-import { getRouteSummary } from '@/data/rides'
+import { getRouteSummary } from '@/data/routes'
 import { addDays, toTimestamp, today } from '@/lib/date'
 import type {
   DriverProfile,
@@ -60,9 +60,30 @@ export interface RideDraft {
   instructions: string
 }
 
+/** Turns a posted ride back into the form, for editing. */
+export function toDraft(ride: DriverRide): RideDraft {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return {
+    from: ride.from,
+    to: ride.to,
+    stops: ride.stops,
+    date: ride.date,
+    time: `${pad(Math.floor(ride.departure / 60))}:${pad(ride.departure % 60)}`,
+    vehicleId: ride.vehicleId,
+    totalSeats: ride.totalSeats,
+    offeredSeats: ride.offeredSeats,
+    fare: String(ride.farePerSeat),
+    luggage: ride.luggage,
+    instructions: ride.instructions,
+  }
+}
+
 /** Fills in the defaults that depend on the chosen vehicle. */
 export function resolveSeats(draft: RideDraft, vehicles: DriverVehicle[]) {
-  const vehicle = vehicles.find(({ id }) => id === draft.vehicleId) ?? vehicles.at(0)
+  const vehicle =
+    vehicles.find(({ id }) => id === draft.vehicleId) ??
+    vehicles.find(({ isApproved }) => isApproved) ??
+    vehicles.at(0)
   const capacity = vehicle?.capacity ?? 1
   const totalSeats = Math.min(draft.totalSeats ?? capacity, capacity)
   const offeredSeats = Math.min(draft.offeredSeats ?? totalSeats, totalSeats)
@@ -71,10 +92,14 @@ export function resolveSeats(draft: RideDraft, vehicles: DriverVehicle[]) {
 
 export type RideErrors = Partial<Record<'from' | 'to' | 'time' | 'vehicle' | 'fare', string>>
 
-/** Checks the form and, when it is complete, returns the ride to post. */
+/**
+ * Checks the form and, when it is complete, returns the ride to post. When editing, pass the ride
+ * as it was: a time that stays the same needs no notice.
+ */
 export function validateRide(
   draft: RideDraft,
   vehicles: DriverVehicle[],
+  original?: DriverRide,
 ): { errors: RideErrors; ride: PostRideInput | null } {
   const { from, to, stops, date, time, luggage } = draft
   const { vehicle, totalSeats, offeredSeats } = resolveSeats(draft, vehicles)
@@ -82,14 +107,18 @@ export function validateRide(
   const departure = hours * 60 + minutes
   const farePerSeat = Number(draft.fare)
   const errors: RideErrors = {}
+  const isSameTime = original?.date === date && original.departure === departure
 
   if (!from) errors.from = 'Choose where you are starting from'
   if (!to) errors.to = 'Choose where you are going'
   if (!time) errors.time = 'Choose a departure time'
-  else if (toTimestamp(date, departure) < Date.now() + MIN_NOTICE_MIN * 60_000) {
+  else if (!isSameTime && toTimestamp(date, departure) < Date.now() + MIN_NOTICE_MIN * 60_000) {
     errors.time = `Leave at least ${MIN_NOTICE_MIN} minutes from now`
   }
   if (!vehicle) errors.vehicle = 'Add a vehicle before posting a ride'
+  else if (!vehicle.isApproved && vehicle.id !== original?.vehicleId) {
+    errors.vehicle = 'SeatGo has not approved this vehicle yet'
+  }
   if (!draft.fare) errors.fare = 'Enter a fare per passenger'
   else if (!Number.isInteger(farePerSeat) || farePerSeat < MIN_FARE || farePerSeat > MAX_FARE) {
     errors.fare = `Enter a whole amount from ₹${MIN_FARE} to ₹${MAX_FARE.toLocaleString('en-IN')}`
@@ -140,9 +169,9 @@ export function getProfileSteps(
 ): VerificationStep[] {
   return [
     { label: 'Phone number', done: Boolean(profile.phone) },
-    { label: 'Profile photo', done: Boolean(profile.photoUrl) },
     { label: 'Driving licence', done: profile.licence !== null && profile.licence.expiresOn >= today() },
     { label: 'Vehicle', done: vehicles.length > 0 },
+    { label: 'Vehicle papers', done: vehicles.some(({ isApproved }) => isApproved) },
   ]
 }
 

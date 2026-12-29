@@ -14,7 +14,7 @@ import { useBooking } from '@/hooks/useBookings'
 import { PageContainer } from '@/layouts/PageContainer'
 import { formatDay } from '@/lib/date'
 import { pluralize } from '@/lib/format'
-import type { Booking } from '@/types/booking'
+import { canCancel, type Booking } from '@/types/booking'
 
 export function BookingPage() {
   const { bookingId = '' } = useParams()
@@ -39,8 +39,7 @@ export function BookingPage() {
 }
 
 function BookingDetails({ booking }: { booking: Booking }) {
-  const { id, ride, seats, pickup, dropoff, passenger, status } = booking
-  const isActive = status === 'requested' || status === 'confirmed'
+  const { id, ride, seats, pickup, dropoff, passenger } = booking
 
   return (
     <div className="space-y-4">
@@ -68,7 +67,7 @@ function BookingDetails({ booking }: { booking: Booking }) {
       </Card>
       <div className="grid gap-3 min-[380px]:grid-cols-2">
         <ButtonLink to="/my-rides">My Rides</ButtonLink>
-        {isActive ? (
+        {canCancel(booking) ? (
           <CancelBookingButton bookingId={id} />
         ) : (
           <ButtonLink to="/" variant="secondary">

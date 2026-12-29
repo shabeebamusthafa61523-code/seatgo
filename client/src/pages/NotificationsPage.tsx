@@ -1,4 +1,4 @@
-import { BellOff, Lightbulb, Ticket } from 'lucide-react'
+import { BellOff, Lightbulb, Ticket, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SkeletonList } from '@/components/ui/Skeleton'
@@ -6,6 +6,8 @@ import { ErrorState, StateMessage } from '@/components/ui/StateMessage'
 import { useMarkNotificationsRead, useNotifications } from '@/hooks/useNotifications'
 import { PageContainer } from '@/layouts/PageContainer'
 import { formatTimeAgo } from '@/lib/date'
+
+const ICONS = { ride: Ticket, account: UserRound, tip: Lightbulb }
 
 export function NotificationsPage() {
   const { items, unreadCount, error, refetch } = useNotifications()
@@ -20,7 +22,7 @@ export function NotificationsPage() {
           unreadCount > 0 && (
             <button
               type="button"
-              onClick={() => markRead(items.map(({ id }) => id))}
+              onClick={() => markRead(items.filter(({ read }) => !read).map(({ id }) => id))}
               className="min-h-11 shrink-0 text-sm font-bold text-primary-dark hover:underline"
             >
               Mark all read
@@ -41,7 +43,7 @@ export function NotificationsPage() {
       ) : (
         <ul className="space-y-3">
           {items.map(({ id, kind, title, body, createdAt, to, read }) => {
-            const Icon = kind === 'ride' ? Ticket : Lightbulb
+            const Icon = ICONS[kind]
             return (
               <li key={id}>
                 <Link

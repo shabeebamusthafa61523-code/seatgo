@@ -5,9 +5,18 @@ import { UserModel, type Role, type User } from '../models/User.js'
 import { AppError } from '../utils/AppError.js'
 import { hashPassword, verifyPassword } from '../utils/password.js'
 import { inTransaction } from '../utils/transaction.js'
-import type { LoginInput, RegisterInput } from '../validators/auth.validators.js'
-import { toUserView } from './profile.service.js'
-import { createAccessToken, createSession, rotateSession } from './token.service.js'
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  RegisterInput,
+} from '../validators/auth.validators.js'
+import { requirePassword, toUserView } from './profile.service.js'
+import {
+  createAccessToken,
+  createSession,
+  revokeUserSessions,
+  rotateSession,
+} from './token.service.js'
 
 export async function createUser(
   { password, ...details }: RegisterInput,
@@ -41,9 +50,15 @@ export async function register(input: RegisterInput, role: 'passenger' | 'driver
   return signIn(user)
 }
 
+const byIdentifier = (identifier: string) =>
+  identifier.includes('@') ? { email: identifier } : { phone: identifier }
+
+export async function findAccountId(identifier: string): Promise<string | undefined> {
+  return (await UserModel.exists(byIdentifier(identifier)))?._id.toString()
+}
+
 export async function login({ identifier, password }: LoginInput) {
-  const field = identifier.includes('@') ? 'email' : 'phone'
-  const user = await UserModel.findOne({ [field]: identifier }).select('+passwordHash')
+  const user = await UserModel.findOne(byIdentifier(identifier)).select('+passwordHash')
   const isValid = await verifyPassword(user?.passwordHash, password)
   // The same answer for an unknown account and a wrong password.
   if (!user || !isValid) throw new AppError(401, 'Those sign-in details are not correct')
@@ -59,4 +74,18 @@ export async function refresh(refreshToken: string) {
     refreshToken: token,
     body: { user: toUserView(user), accessToken: createAccessToken(userId) },
   }
+}
+
+/** Signs every other device out. The one that made the change stays signed in. */
+export async function changePassword(
+  userId: string,
+  { currentPassword, newPassword }: ChangePasswordInput,
+  refreshToken: string | undefined,
+): Promise<void> {
+  await requirePassword(userId, currentPassword)
+  const passwordHash = await hashPassword(newPassword)
+  await inTransaction(async (session) => {
+    await UserModel.updateOne({ _id: userId }, { passwordHash }, { session })
+    await revokeUserSessions(userId, { session, keepToken: refreshToken })
+  })
 }

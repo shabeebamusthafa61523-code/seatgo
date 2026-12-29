@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { DriverPhoto } from '@/components/rides/DriverPhoto'
 import { Rating } from '@/components/rides/DriverSummary'
 import { FareBreakdown } from '@/components/rides/FareBreakdown'
@@ -18,10 +18,10 @@ import { getPlace } from '@/data/places'
 import { useCreateBooking } from '@/hooks/useBookings'
 import { useRide } from '@/hooks/useRides'
 import { PageContainer } from '@/layouts/PageContainer'
-import { formatDay } from '@/lib/date'
+import { formatDay, toTimestamp } from '@/lib/date'
 import { formatRupees, pluralize } from '@/lib/format'
 import { parsePassengers } from '@/lib/search'
-import { useProfileStore } from '@/stores/profile.store'
+import { useAuthStore } from '@/stores/auth.store'
 import type { Driver, Ride } from '@/types/ride'
 
 export function RideDetailsPage() {
@@ -48,8 +48,9 @@ export function RideDetailsPage() {
 
 function RideBooking({ ride }: { ride: Ride }) {
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
   const [params] = useSearchParams()
-  const { name, phone } = useProfileStore((state) => state.info)
+  const isSignedIn = useAuthStore(({ user }) => user !== null)
   const [wantedSeats, setWantedSeats] = useState(() => parsePassengers(params.get('passengers')))
   const [pickup, setPickup] = useState(getPlace(ride.from).stops[0])
   const [dropoff, setDropoff] = useState(getPlace(ride.to).stops[0])
@@ -59,8 +60,19 @@ function RideBooking({ ride }: { ride: Ride }) {
   const seats = Math.max(1, Math.min(wantedSeats, ride.seatsAvailable))
 
   function requestSeat() {
+    if (!isSignedIn) {
+      void navigate('/login', { state: { from: pathname + search } })
+      return
+    }
     mutate(
-      { rideId: ride.id, seats, pickup, dropoff, passenger: { name, phone } },
+      {
+        rideId: ride.id,
+        seats,
+        pickup,
+        dropoff,
+        farePerSeat: ride.farePerSeat,
+        departsAt: toTimestamp(ride.date, ride.departure),
+      },
       { onSuccess: (booking) => navigate(`/bookings/${booking.id}`, { replace: true }) },
     )
   }

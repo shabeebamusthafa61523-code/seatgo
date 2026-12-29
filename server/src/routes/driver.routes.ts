@@ -28,13 +28,26 @@ driverRouter.put(
   driverController.updateVehicle,
 )
 
+driverRouter.delete('/vehicles/:id', validateParams(idParams), driverController.deleteVehicle)
+
 driverRouter.get('/documents', driverController.listDocuments)
 driverRouter.post('/documents', validateBody(documentSchema), driverController.submitDocument)
+driverRouter.get(
+  '/documents/:id/download',
+  validateParams(idParams),
+  driverController.getDocumentDownloadUrl,
+)
 driverRouter.post('/verification', driverController.requestVerification)
 
 driverRouter.get('/rides', driverController.listRides)
 driverRouter.post('/rides', validateBody(publishRideSchema), driverController.publishRide)
 driverRouter.get('/rides/:id', validateParams(idParams), driverController.getRide)
+driverRouter.put(
+  '/rides/:id',
+  validateParams(idParams),
+  validateBody(publishRideSchema),
+  driverController.updateRide,
+)
 driverRouter.post('/rides/:id/start', validateParams(idParams), driverController.changeRide('start'))
 driverRouter.post(
   '/rides/:id/complete',
@@ -57,6 +70,12 @@ driverRouter.post(
   '/requests/:code/reject',
   validateParams(bookingParams),
   driverController.answerRequest(false),
+)
+
+driverRouter.post(
+  '/requests/:code/cancel',
+  validateParams(bookingParams),
+  driverController.cancelAccepted,
 )
 
 driverRouter.get('/reviews', driverController.listOwnReviews)

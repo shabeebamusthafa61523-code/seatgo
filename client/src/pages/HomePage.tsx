@@ -10,10 +10,11 @@ import { SkeletonList } from '@/components/ui/Skeleton'
 import { ErrorState, StateMessage } from '@/components/ui/StateMessage'
 import { UnreadBadge } from '@/components/UnreadBadge'
 import { getPlace } from '@/data/places'
-import { useNearbyRides, usePopularRoutes } from '@/hooks/useRides'
+import { POPULAR_ROUTES } from '@/data/routes'
+import { useNearbyRides } from '@/hooks/useRides'
 import { defaultSearchDate, getGreeting } from '@/lib/date'
 import { buildSearchPath } from '@/lib/search'
-import { useProfileStore } from '@/stores/profile.store'
+import { useAuthStore } from '@/stores/auth.store'
 import { useSearchStore } from '@/stores/search.store'
 import type { PlaceId, SearchQuery } from '@/types/ride'
 
@@ -37,7 +38,7 @@ export function HomePage() {
 
 function Hero() {
   const navigate = useNavigate()
-  const name = useProfileStore((state) => state.info.name)
+  const name = useAuthStore((state) => state.user?.name)
   const { draft, setDraft, addRecent } = useSearchStore()
 
   function search(query: SearchQuery) {
@@ -66,7 +67,8 @@ function Hero() {
             </Link>
           </div>
           <p className="mt-5 font-medium text-white/90 lg:text-lg">
-            {getGreeting()}, {name.split(' ')[0]}
+            {getGreeting()}
+            {name && `, ${name.split(' ')[0]}`}
           </p>
           <h1 className="mt-0.5 max-w-md text-[26px] leading-[1.15] font-extrabold tracking-tight text-balance lg:mt-3 lg:text-5xl">
             Every seat has a destination.
@@ -156,8 +158,6 @@ function NearbyTaxis({ from }: { from: PlaceId }) {
 }
 
 function PopularRoutes() {
-  const { data, isPending, error, refetch } = usePopularRoutes()
-
   return (
     <Section
       title="Popular routes"
@@ -168,17 +168,11 @@ function PopularRoutes() {
         </Link>
       }
     >
-      {isPending ? (
-        <SkeletonList count={5} itemClassName="h-20" />
-      ) : error ? (
-        <ErrorState error={error} onRetry={refetch} />
-      ) : (
-        <div className="space-y-3">
-          {data.slice(0, 5).map((route) => (
-            <RouteCard key={`${route.from}-${route.to}`} route={route} />
-          ))}
-        </div>
-      )}
+      <div className="space-y-3">
+        {POPULAR_ROUTES.slice(0, 5).map((route) => (
+          <RouteCard key={`${route.from}-${route.to}`} route={route} />
+        ))}
+      </div>
     </Section>
   )
 }

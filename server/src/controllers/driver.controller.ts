@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express'
 import * as bookingService from '../services/booking.service.js'
+import { getDriverDocumentDownloadUrl } from '../services/file.service.js'
 import { listReviews } from '../services/review.service.js'
 import * as rideService from '../services/ride.service.js'
 import * as vehicleService from '../services/vehicle.service.js'
@@ -27,6 +28,11 @@ export async function updateVehicle(req: WithId, res: Response): Promise<void> {
   res.json(await vehicleService.updateVehicle(currentUserId(req as Request), req.params.id, input))
 }
 
+export async function deleteVehicle(req: WithId, res: Response): Promise<void> {
+  await vehicleService.deleteVehicle(currentUserId(req as Request), req.params.id)
+  res.status(204).end()
+}
+
 export async function listDocuments(req: Request, res: Response): Promise<void> {
   res.json(await verificationService.listDocuments(currentUserId(req)))
 }
@@ -34,6 +40,10 @@ export async function listDocuments(req: Request, res: Response): Promise<void> 
 export async function submitDocument(req: Request, res: Response): Promise<void> {
   const input = req.body as DocumentInput
   res.status(201).json(await verificationService.submitDocument(currentUserId(req), input))
+}
+
+export async function getDocumentDownloadUrl(req: WithId, res: Response): Promise<void> {
+  res.json(await getDriverDocumentDownloadUrl(currentUserId(req as Request), req.params.id))
 }
 
 export async function requestVerification(req: Request, res: Response): Promise<void> {
@@ -53,6 +63,11 @@ export async function publishRide(req: Request, res: Response): Promise<void> {
   res.status(201).json(ride)
 }
 
+export async function updateRide(req: WithId, res: Response): Promise<void> {
+  const input = req.body as PublishRideInput
+  res.json(await rideService.updateRide(currentUserId(req as Request), req.params.id, input))
+}
+
 export function changeRide(action: rideService.RideAction) {
   return async (req: WithId, res: Response): Promise<void> => {
     res.json(await rideService.changeRide(currentUserId(req as Request), req.params.id, action))
@@ -68,6 +83,10 @@ export function answerRequest(accept: boolean) {
     const driver = currentUserId(req as Request)
     res.json(await bookingService.answerRequest(driver, req.params.code, accept))
   }
+}
+
+export async function cancelAccepted(req: Request<{ code: string }>, res: Response): Promise<void> {
+  res.json(await bookingService.cancelAccepted(currentUserId(req as Request), req.params.code))
 }
 
 export async function listOwnReviews(req: Request, res: Response): Promise<void> {

@@ -1,4 +1,6 @@
 import { rateLimit, type Options } from 'express-rate-limit'
+import { findAccountId } from '../services/auth.service.js'
+import { currentUserId } from '../utils/currentUser.js'
 
 const WINDOW_MS = 15 * 60_000
 
@@ -23,6 +25,19 @@ export const loginLimiters = [
   createLimiter(20, { skipSuccessfulRequests: true }),
   createLimiter(10, {
     skipSuccessfulRequests: true,
-    keyGenerator: (req) => `account:${(req.body as { identifier: string }).identifier}`,
+    // Phone and email count together, or an account with both would allow twice the guesses.
+    keyGenerator: async (req) => {
+      const { identifier } = req.body as { identifier: string }
+      return `account:${(await findAccountId(identifier)) ?? identifier}`
+    },
+    // The headers would show that a phone number and an email belong to the same account.
+    standardHeaders: false,
   }),
 ]
+
+/** Stops someone with a borrowed session from guessing the password on the profile page. */
+export const passwordCheckLimiter = createLimiter(10, {
+  skipSuccessfulRequests: true,
+  skip: (req) => (req.body as { currentPassword?: string }).currentPassword === undefined,
+  keyGenerator: (req) => `password:${currentUserId(req)}`,
+})

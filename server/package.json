@@ -14,10 +14,12 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "tsx src/tests/run.ts",
-    "create-admin": "tsx src/scripts/createAdmin.ts"
+    "create-admin": "tsx src/scripts/createAdmin.ts",
+    "migrate:optional-email": "tsx src/scripts/migrateOptionalEmail.ts"
   },
   "dependencies": {
     "argon2": "^0.45.3",
+    "cloudinary": "^2.12.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",

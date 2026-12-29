@@ -22,10 +22,7 @@ export const useSearchStore = create<SearchState>()(
   persist(
     (set) => ({
       draft: { from: 'perinthalmanna', to: null, date: defaultSearchDate(), passengers: 1 },
-      recent: [
-        { from: 'perinthalmanna', to: 'kozhikode' },
-        { from: 'thrissur', to: 'kochi' },
-      ],
+      recent: [],
       setDraft: (draft) => set({ draft }),
       addRecent: ({ from, to }) =>
         set(({ recent }) => ({

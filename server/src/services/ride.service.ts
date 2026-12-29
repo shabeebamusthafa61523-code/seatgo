@@ -6,11 +6,13 @@ import { toPlacePoint } from '../models/geo.js'
 import { PassengerProfileModel } from '../models/PassengerProfile.js'
 import { RideModel, type Ride, type RideDocument } from '../models/Ride.js'
 import { UserModel } from '../models/User.js'
+import type { VehicleDocument } from '../models/Vehicle.js'
 import { AppError } from '../utils/AppError.js'
 import { addDays, formatDateTime, fromIst } from '../utils/time.js'
 import { inTransaction } from '../utils/transaction.js'
 import type { SearchRidesQuery } from '../validators/booking.validators.js'
 import type { PublishRideInput } from '../validators/driver.validators.js'
+import { recordAudit } from './audit.service.js'
 import { pushNotifications, saveNotifications } from './notification.service.js'
 import { describeRoute, toDriverRides, toPassengerRides } from './ride.views.js'
 import { findVehicle } from './vehicle.service.js'
@@ -22,73 +24,178 @@ const SEARCH_LIMIT = 50
 const NEARBY_LIMIT = 4
 const OWN_RIDES_LIMIT = 200
 
-export async function publishRide(driver: string, input: PublishRideInput) {
-  const { from, to, stops, date, departure, vehicleId, totalSeats, ...details } = input
-  const vehicle = await findVehicle(driver, vehicleId)
-  if (!vehicle.isApproved) {
-    throw new AppError(403, 'This vehicle’s registration document has not been approved yet')
-  }
-  if (totalSeats > vehicle.capacity) {
-    throw new AppError(400, `This vehicle has ${vehicle.capacity} passenger seats`)
-  }
-
+function toRideFields({ from, to, stops, date, departure, vehicleId: _, ...details }: PublishRideInput) {
   const departureAt = fromIst(date, departure)
+  const { distanceKm, durationMin } = measureRoute([from, ...stops, to])
+  return {
+    ...details,
+    origin: toPlacePoint(from),
+    destination: toPlacePoint(to),
+    stops: stops.map(toPlacePoint),
+    departureAt,
+    arrivalAt: new Date(departureAt.getTime() + durationMin * 60_000),
+    distanceKm,
+    durationMin,
+  }
+}
+
+const toSnapshot = (vehicle: VehicleDocument) => ({
+  model: vehicle.vehicleModel,
+  type: vehicle.vehicleType,
+  registration: vehicle.registration,
+  colour: vehicle.colour,
+  seats: vehicle.capacity,
+})
+
+function assertNotice(departureAt: Date): void {
   if (departureAt.getTime() < Date.now() + MIN_NOTICE_MS) {
     throw new AppError(400, 'Leave at least 15 minutes from now')
   }
-  const { distanceKm, durationMin } = measureRoute([from, ...stops, to])
-  const arrivalAt = new Date(departureAt.getTime() + durationMin * 60_000)
+}
+
+function assertApproved(vehicle: VehicleDocument): void {
+  if (!vehicle.isApproved) {
+    throw new AppError(403, 'This vehicle’s registration document has not been approved yet')
+  }
+}
+
+function assertCapacity(vehicle: VehicleDocument, totalSeats: number): void {
+  if (totalSeats > vehicle.capacity) {
+    throw new AppError(400, `This vehicle has ${vehicle.capacity} passenger seats`)
+  }
+}
+
+/**
+ * Claims the driver's schedule for the rest of the transaction. Two changes at the same moment
+ * then conflict, so the second one is retried and sees the first in the overlap check.
+ */
+async function lockSchedule(driver: string, session: ClientSession): Promise<void> {
+  const profile = await DriverProfileModel.findOneAndUpdate(
+    { user: driver, verificationStatus: 'verified' },
+    { $inc: { scheduleRevision: 1 } },
+    { session },
+  )
+  if (!profile) throw new AppError(403, 'Your account must be verified before you publish rides')
+}
+
+async function assertNoOverlap(
+  driver: string,
+  { departureAt, arrivalAt }: Pick<Ride, 'departureAt' | 'arrivalAt'>,
+  session: ClientSession,
+  ownId?: string,
+): Promise<void> {
+  const clash = await RideModel.findOne({
+    _id: { $ne: ownId },
+    driver,
+    status: { $in: ['scheduled', 'active'] },
+    departureAt: { $lt: arrivalAt },
+    arrivalAt: { $gt: departureAt },
+  }).session(session)
+  if (clash) {
+    throw new AppError(
+      409,
+      `This overlaps your ride on ${formatDateTime(clash.departureAt)}. Choose another time.`,
+    )
+  }
+}
+
+export async function publishRide(driver: string, input: PublishRideInput) {
+  const fields = toRideFields(input)
+  assertNotice(fields.departureAt)
 
   const ride = await inTransaction(async (session) => {
-    // Writing to the profile makes two publishes at the same moment conflict, so the second one
-    // is retried and sees the first in the overlap check.
-    const profile = await DriverProfileModel.findOneAndUpdate(
-      { user: driver, verificationStatus: 'verified' },
-      { $inc: { scheduleRevision: 1 } },
-      { session },
-    )
-    if (!profile) throw new AppError(403, 'Your account must be verified before you publish rides')
-
-    const clash = await RideModel.findOne({
-      driver,
-      status: { $in: ['scheduled', 'active'] },
-      departureAt: { $lt: arrivalAt },
-      arrivalAt: { $gt: departureAt },
-    }).session(session)
-    if (clash) {
-      throw new AppError(
-        409,
-        `This overlaps your ride on ${formatDateTime(clash.departureAt)}. Choose another time.`,
-      )
-    }
+    // Checked first, so the reason a driver sees is the vehicle's when both are missing.
+    const vehicle = await findVehicle(driver, input.vehicleId, session)
+    assertApproved(vehicle)
+    assertCapacity(vehicle, input.totalSeats)
+    await lockSchedule(driver, session)
+    await assertNoOverlap(driver, fields, session)
 
     const [created] = await RideModel.create(
-      [
-        {
-          ...details,
-          driver,
-          vehicle: vehicle._id,
-          vehicleSnapshot: {
-            model: vehicle.vehicleModel,
-            type: vehicle.vehicleType,
-            registration: vehicle.registration,
-            colour: vehicle.colour,
-            seats: vehicle.capacity,
-          },
-          origin: toPlacePoint(from),
-          destination: toPlacePoint(to),
-          stops: stops.map(toPlacePoint),
-          departureAt,
-          arrivalAt,
-          distanceKm,
-          durationMin,
-          totalSeats,
-        },
-      ],
+      [{ ...fields, driver, vehicle: vehicle._id, vehicleSnapshot: toSnapshot(vehicle) }],
       { session },
     )
     return created!
   })
+  return toDriverRide(ride)
+}
+
+async function refuseChange(driver: string, id: string, session: ClientSession): Promise<never> {
+  const exists = await RideModel.exists({ _id: id, driver }).session(session)
+  throw exists
+    ? new AppError(409, 'This ride has already changed. Refresh and try again.')
+    : new AppError(404, 'We could not find this ride.')
+}
+
+const placesOf = ({ origin, stops, destination }: Pick<Ride, 'origin' | 'stops' | 'destination'>) =>
+  [origin, ...stops, destination].map(({ place }) => place).join()
+
+/**
+ * Edits a ride that has not started. Once someone has asked for a seat, only the seat counts and
+ * the instructions can change: passengers agreed to the rest.
+ */
+export async function updateRide(driver: string, id: string, input: PublishRideInput) {
+  const fields = toRideFields(input)
+
+  const { ride, notifications } = await inTransaction(async (session) => {
+    await lockSchedule(driver, session)
+    // Also makes a booking at the same moment conflict with this change.
+    const current = await RideModel.findOneAndUpdate(
+      { _id: id, driver, status: 'scheduled' },
+      { $inc: { revision: 1 } },
+      { session, returnDocument: 'after' },
+    )
+    if (!current) return refuseChange(driver, id, session)
+
+    const isNewVehicle = !current.vehicle.equals(input.vehicleId)
+    const isNewTime = current.departureAt.getTime() !== fields.departureAt.getTime()
+    const isNewOffer =
+      isNewVehicle ||
+      isNewTime ||
+      placesOf(current) !== placesOf(fields) ||
+      current.farePerSeat !== fields.farePerSeat ||
+      current.luggage !== fields.luggage
+    const bookings = await BookingModel.find({
+      ride: id,
+      status: { $in: ['requested', 'confirmed'] },
+    }).session(session)
+    if (isNewOffer && bookings.length > 0) {
+      throw new AppError(
+        409,
+        'Passengers have already asked for seats. You can now change only the seats and instructions.',
+      )
+    }
+    if (fields.offeredSeats < current.bookedSeats) {
+      throw new AppError(409, `${current.bookedSeats} seats are already booked on this ride.`)
+    }
+    if (isNewTime) assertNotice(fields.departureAt)
+
+    const vehicle = await findVehicle(driver, input.vehicleId, session)
+    assertCapacity(vehicle, input.totalSeats)
+    if (isNewVehicle) {
+      assertApproved(vehicle)
+      current.set({ vehicle: vehicle._id, vehicleSnapshot: toSnapshot(vehicle) })
+    }
+    await assertNoOverlap(driver, fields, session, id)
+
+    const hasNews = fields.instructions !== '' && fields.instructions !== current.instructions
+    current.set(fields)
+    await current.save({ session })
+    const saved = await saveNotifications(
+      bookings
+        .filter(({ status }) => hasNews && status === 'confirmed')
+        .map((booking) => ({
+          user: booking.passenger,
+          title: 'New instructions from your driver',
+          body: fields.instructions,
+          link: `/bookings/${booking.code}`,
+        })),
+      session,
+    )
+    return { ride: current, notifications: saved }
+  })
+
+  pushNotifications(notifications)
   return toDriverRide(ride)
 }
 
@@ -140,7 +247,7 @@ export async function isDriverAvailable(driver: string, session: ClientSession) 
 }
 
 export function searchRides(query: SearchRidesQuery) {
-  const { from, to, lat, lng, radiusKm, date, passengers } = query
+  const { from, to, lat, lng, radiusKm, date, passengers, maxFare, vehicleType } = query
   const dayStart = fromIst(date, 0)
   const origin: QueryFilter<Ride> = from
     ? { 'origin.place': from }
@@ -158,6 +265,8 @@ export function searchRides(query: SearchRidesQuery) {
         $gt: new Date(Math.max(dayStart.getTime(), Date.now())),
         $lt: addDays(dayStart, 1),
       },
+      ...(maxFare !== undefined && { farePerSeat: { $lte: maxFare } }),
+      ...(vehicleType && { 'vehicleSnapshot.type': vehicleType }),
     },
     passengers,
     SEARCH_LIMIT,
@@ -208,12 +317,7 @@ export async function changeRide(driver: string, id: string, action: RideAction)
       }
       throw error
     })
-    if (!current) {
-      const exists = await RideModel.exists({ _id: id, driver }).session(session)
-      throw exists
-        ? new AppError(409, 'This ride has already changed. Refresh and try again.')
-        : new AppError(404, 'We could not find this ride.')
-    }
+    if (!current) return refuseChange(driver, id, session)
     if (action === 'start' && Date.now() < current.departureAt.getTime() - START_WINDOW_MS) {
       throw new AppError(409, 'You can start a ride from one hour before departure.')
     }
@@ -234,16 +338,28 @@ export async function changeRide(driver: string, id: string, action: RideAction)
       await PassengerProfileModel.updateMany({ user: { $in: passengers } }, trip, { session })
     }
 
+    const travelling =
+      action === 'start'
+        ? await BookingModel.find({ ride: id, status: 'confirmed' }).session(session)
+        : []
     const saved = await saveNotifications(
-      bookings.map((booking) => ({
-        user: booking.passenger,
-        title: action === 'complete' ? 'Ride completed' : 'Booking cancelled',
-        body:
-          action === 'complete'
-            ? `${describeRoute(current)}. Tell us how it went.`
-            : `${describeRoute(current)}, ${formatDateTime(current.departureAt)}. You have nothing to pay.`,
-        link: `/bookings/${booking.code}`,
-      })),
+      [
+        ...bookings.map((booking) => ({
+          user: booking.passenger,
+          title: action === 'complete' ? 'Ride completed' : 'Booking cancelled',
+          body:
+            action === 'complete'
+              ? `${describeRoute(current)}. You have arrived.`
+              : `${describeRoute(current)}, ${formatDateTime(current.departureAt)}. You have nothing to pay.`,
+          link: `/bookings/${booking.code}`,
+        })),
+        ...travelling.map((booking) => ({
+          user: booking.passenger,
+          title: 'Your ride has started',
+          body: `${describeRoute(current)}. Your driver is on the way.`,
+          link: `/bookings/${booking.code}`,
+        })),
+      ],
       session,
     )
     return { ride: current, notifications: saved }
@@ -251,4 +367,51 @@ export async function changeRide(driver: string, id: string, action: RideAction)
 
   pushNotifications(notifications)
   return toDriverRide(ride)
+}
+
+/** For problems the driver cannot or will not settle. Also ends a ride that is stuck on the road. */
+export async function cancelRideAsAdmin(adminId: string, id: string, reason: string) {
+  const notifications = await inTransaction(async (session) => {
+    const ride = await RideModel.findOneAndUpdate(
+      { _id: id, status: { $in: ['scheduled', 'active'] } },
+      { $set: { status: 'cancelled', bookedSeats: 0 }, $inc: { revision: 1 } },
+      { session, returnDocument: 'after' },
+    )
+    if (!ride) {
+      const exists = await RideModel.exists({ _id: id }).session(session)
+      throw exists
+        ? new AppError(409, 'This ride is already finished.')
+        : new AppError(404, 'We could not find this ride.')
+    }
+
+    const bookings = await BookingModel.find({
+      ride: id,
+      status: { $in: ['requested', 'confirmed'] },
+    }).session(session)
+    await BookingModel.updateMany(
+      { _id: { $in: bookings.map(({ _id }) => _id) } },
+      { status: 'cancelled', cancelledBy: 'admin' },
+      { session },
+    )
+    const what = `${describeRoute(ride)}, ${formatDateTime(ride.departureAt)}`
+    await recordAudit({ admin: adminId, action: 'ride.cancelled', target: id, summary: what, reason }, session)
+    return saveNotifications(
+      [
+        {
+          user: ride.driver,
+          title: 'SeatGo cancelled your ride',
+          body: `${what}. ${reason}`,
+          link: `/driver/rides/${id}`,
+        },
+        ...bookings.map((booking) => ({
+          user: booking.passenger,
+          title: 'Booking cancelled',
+          body: `SeatGo cancelled this ride. ${what}. You have nothing to pay.`,
+          link: `/bookings/${booking.code}`,
+        })),
+      ],
+      session,
+    )
+  })
+  pushNotifications(notifications)
 }
