@@ -33,7 +33,10 @@ export async function getUser(userId: string) {
 }
 
 /** Until numbers are confirmed by a code, the password shows that the owner is asking. */
-async function requirePassword(userId: string, password: string | undefined): Promise<void> {
+export async function requirePassword(
+  userId: string,
+  password: string | undefined,
+): Promise<void> {
   const fail = (status: number, message: string) =>
     new AppError(status, message, [{ path: 'currentPassword', message }])
   if (password === undefined) {

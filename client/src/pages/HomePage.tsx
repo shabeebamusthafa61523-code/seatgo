@@ -10,7 +10,8 @@ import { SkeletonList } from '@/components/ui/Skeleton'
 import { ErrorState, StateMessage } from '@/components/ui/StateMessage'
 import { UnreadBadge } from '@/components/UnreadBadge'
 import { getPlace } from '@/data/places'
-import { useNearbyRides, usePopularRoutes } from '@/hooks/useRides'
+import { POPULAR_ROUTES } from '@/data/routes'
+import { useNearbyRides } from '@/hooks/useRides'
 import { defaultSearchDate, getGreeting } from '@/lib/date'
 import { buildSearchPath } from '@/lib/search'
 import { useAuthStore } from '@/stores/auth.store'
@@ -157,8 +158,6 @@ function NearbyTaxis({ from }: { from: PlaceId }) {
 }
 
 function PopularRoutes() {
-  const { data, isPending, error, refetch } = usePopularRoutes()
-
   return (
     <Section
       title="Popular routes"
@@ -169,17 +168,11 @@ function PopularRoutes() {
         </Link>
       }
     >
-      {isPending ? (
-        <SkeletonList count={5} itemClassName="h-20" />
-      ) : error ? (
-        <ErrorState error={error} onRetry={refetch} />
-      ) : (
-        <div className="space-y-3">
-          {data.slice(0, 5).map((route) => (
-            <RouteCard key={`${route.from}-${route.to}`} route={route} />
-          ))}
-        </div>
-      )}
+      <div className="space-y-3">
+        {POPULAR_ROUTES.slice(0, 5).map((route) => (
+          <RouteCard key={`${route.from}-${route.to}`} route={route} />
+        ))}
+      </div>
     </Section>
   )
 }

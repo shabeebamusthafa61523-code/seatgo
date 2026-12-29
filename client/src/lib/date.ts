@@ -31,8 +31,9 @@ export function defaultSearchDate(): string {
   return new Date().getHours() >= 20 ? addDays(today(), 1) : today()
 }
 
+/** Rides run on Indian time, wherever the person looking at them is. */
 export function toTimestamp(iso: string, minutes: number): number {
-  return parseIsoDate(iso).getTime() + minutes * 60_000
+  return Date.parse(`${iso}T00:00+05:30`) + minutes * 60_000
 }
 
 export function formatDay(iso: string): string {
@@ -42,6 +43,15 @@ export function formatDay(iso: string): string {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
+  })
+}
+
+/** Day, month and year, for records that may be old. */
+export function formatFullDate(timestamp: number): string {
+  return new Date(timestamp).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
   })
 }
 

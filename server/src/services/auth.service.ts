@@ -5,9 +5,18 @@ import { UserModel, type Role, type User } from '../models/User.js'
 import { AppError } from '../utils/AppError.js'
 import { hashPassword, verifyPassword } from '../utils/password.js'
 import { inTransaction } from '../utils/transaction.js'
-import type { LoginInput, RegisterInput } from '../validators/auth.validators.js'
-import { toUserView } from './profile.service.js'
-import { createAccessToken, createSession, rotateSession } from './token.service.js'
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  RegisterInput,
+} from '../validators/auth.validators.js'
+import { requirePassword, toUserView } from './profile.service.js'
+import {
+  createAccessToken,
+  createSession,
+  revokeUserSessions,
+  rotateSession,
+} from './token.service.js'
 
 export async function createUser(
   { password, ...details }: RegisterInput,
@@ -65,4 +74,18 @@ export async function refresh(refreshToken: string) {
     refreshToken: token,
     body: { user: toUserView(user), accessToken: createAccessToken(userId) },
   }
+}
+
+/** Signs every other device out. The one that made the change stays signed in. */
+export async function changePassword(
+  userId: string,
+  { currentPassword, newPassword }: ChangePasswordInput,
+  refreshToken: string | undefined,
+): Promise<void> {
+  await requirePassword(userId, currentPassword)
+  const passwordHash = await hashPassword(newPassword)
+  await inTransaction(async (session) => {
+    await UserModel.updateOne({ _id: userId }, { passwordHash }, { session })
+    await revokeUserSessions(userId, { session, keepToken: refreshToken })
+  })
 }

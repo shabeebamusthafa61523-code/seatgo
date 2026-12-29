@@ -6,6 +6,7 @@ import { SearchForm } from '@/components/search/SearchForm'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { SelectField } from '@/components/ui/SelectField'
 import { Sheet } from '@/components/ui/Sheet'
 import { SkeletonList } from '@/components/ui/Skeleton'
 import { ErrorState, StateMessage } from '@/components/ui/StateMessage'
@@ -13,10 +14,12 @@ import { getPlace } from '@/data/places'
 import { useRideSearch } from '@/hooks/useRides'
 import { PageContainer } from '@/layouts/PageContainer'
 import { addDays, formatDay } from '@/lib/date'
-import { pluralize } from '@/lib/format'
+import { VEHICLE_SEATS } from '@/lib/driverRide'
+import { formatRupees, pluralize } from '@/lib/format'
 import { buildSearchPath, parseSearch } from '@/lib/search'
 import { useSearchStore } from '@/stores/search.store'
-import type { Ride, SearchDraft, SearchQuery } from '@/types/ride'
+import type { VehicleType } from '@/types/driver'
+import type { Ride, RideFilters, SearchDraft, SearchQuery } from '@/types/ride'
 
 type Sort = 'earliest' | 'cheapest' | 'rating'
 
@@ -24,6 +27,19 @@ const SORT_OPTIONS: { value: Sort; label: string }[] = [
   { value: 'earliest', label: 'Earliest' },
   { value: 'cheapest', label: 'Lowest fare' },
   { value: 'rating', label: 'Top rated' },
+]
+
+const FARE_OPTIONS = [
+  { value: '', label: 'Any fare' },
+  ...[100, 200, 300, 500].map((fare) => ({
+    value: String(fare),
+    label: `Up to ${formatRupees(fare)}`,
+  })),
+]
+
+const VEHICLE_OPTIONS = [
+  { value: '', label: 'Any vehicle' },
+  ...Object.keys(VEHICLE_SEATS).map((type) => ({ value: type, label: type })),
 ]
 
 const COMPARE: Record<Sort, (a: Ride, b: Ride) => number> = {
@@ -62,7 +78,9 @@ function Results({ query }: { query: SearchQuery }) {
   const [sort, setSort] = useState<Sort>('earliest')
   // Null while the edit sheet is closed.
   const [draft, setDraft] = useState<SearchDraft | null>(null)
-  const { data, isPending, error, refetch } = useRideSearch(query)
+  const [filters, setFilters] = useState<RideFilters>({})
+  const hasFilters = filters.maxFare !== undefined || filters.vehicleType !== undefined
+  const { data, isPending, error, refetch } = useRideSearch(query, filters)
 
   function search(next: SearchQuery) {
     setDraft(null)
@@ -88,8 +106,26 @@ function Results({ query }: { query: SearchQuery }) {
         }
       />
 
-      <div className="mb-4 max-w-md">
+      <div className="mb-4 max-w-md space-y-3">
         <SegmentedControl label="Sort rides" options={SORT_OPTIONS} value={sort} onChange={setSort} />
+        <div className="grid grid-cols-2 gap-3">
+          <SelectField
+            label="Fare per seat"
+            options={FARE_OPTIONS}
+            value={filters.maxFare ?? ''}
+            onChange={({ target }) =>
+              setFilters({ ...filters, maxFare: target.value ? Number(target.value) : undefined })
+            }
+          />
+          <SelectField
+            label="Vehicle"
+            options={VEHICLE_OPTIONS}
+            value={filters.vehicleType ?? ''}
+            onChange={({ target }) =>
+              setFilters({ ...filters, vehicleType: (target.value || undefined) as VehicleType })
+            }
+          />
+        </div>
       </div>
 
       {isPending ? (
@@ -100,6 +136,14 @@ function Results({ query }: { query: SearchQuery }) {
         />
       ) : error ? (
         <ErrorState error={error} onRetry={refetch} />
+      ) : data.length === 0 && hasFilters ? (
+        <StateMessage
+          icon={CarTaxiFront}
+          title="No taxis match your filters"
+          body="Try a higher fare or another vehicle."
+        >
+          <Button onClick={() => setFilters({})}>Clear filters</Button>
+        </StateMessage>
       ) : data.length === 0 ? (
         <StateMessage
           icon={CarTaxiFront}

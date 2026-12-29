@@ -1,3 +1,5 @@
+import type { VehicleType } from '@/types/driver'
+
 export type PlaceId =
   | 'perinthalmanna'
   | 'manjeri'
@@ -17,7 +19,7 @@ export interface Place {
 
 export interface Vehicle {
   model: string
-  type: 'Sedan' | 'MUV'
+  type: VehicleType
   colour: string
   plate: string
   /** Seats available to passengers. */
@@ -39,7 +41,7 @@ export interface Ride {
   id: string
   from: PlaceId
   to: PlaceId
-  /** Local calendar date, YYYY-MM-DD. */
+  /** Calendar date in India, YYYY-MM-DD. */
   date: string
   /** Minutes after midnight. */
   departure: number
@@ -72,4 +74,10 @@ export interface SearchDraft {
 export interface SearchQuery extends SearchDraft {
   from: PlaceId
   to: PlaceId
+}
+
+export interface RideFilters {
+  /** Rupees per seat. */
+  maxFare?: number
+  vehicleType?: VehicleType
 }

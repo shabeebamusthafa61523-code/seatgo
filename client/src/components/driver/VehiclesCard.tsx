@@ -1,6 +1,7 @@
 import { ChevronRight, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { VehiclePhoto } from '@/components/driver/VehiclePhoto'
+import { Badge } from '@/components/ui/Badge'
 import { ButtonLink } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import type { DriverVehicle } from '@/types/driver'
@@ -27,6 +28,9 @@ export function VehiclesCard({ vehicles }: { vehicles: DriverVehicle[] }) {
                     {vehicle.colour} {vehicle.type}, {vehicle.capacity} seats
                   </span>
                 </span>
+                <Badge tone={vehicle.isApproved ? 'green' : 'amber'}>
+                  {vehicle.isApproved ? 'Approved' : 'Not approved'}
+                </Badge>
                 <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
               </Link>
             </li>

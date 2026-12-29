@@ -3,7 +3,12 @@ import { env } from '../config/env.js'
 import * as authService from '../services/auth.service.js'
 import { revokeSessionByToken } from '../services/token.service.js'
 import { AppError } from '../utils/AppError.js'
-import type { LoginInput, RegisterInput } from '../validators/auth.validators.js'
+import { currentUserId } from '../utils/currentUser.js'
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  RegisterInput,
+} from '../validators/auth.validators.js'
 
 const REFRESH_COOKIE = 'seatgo_refresh'
 
@@ -49,6 +54,12 @@ export async function refresh(req: Request, res: Response): Promise<void> {
   const token = readRefreshToken(req)
   if (!token) throw new AppError(401, 'Sign in to continue')
   sendSession(res, 200, await authService.refresh(token))
+}
+
+export async function changePassword(req: Request, res: Response): Promise<void> {
+  const input = req.body as ChangePasswordInput
+  await authService.changePassword(currentUserId(req), input, readRefreshToken(req))
+  res.status(204).end()
 }
 
 export async function logout(req: Request, res: Response): Promise<void> {

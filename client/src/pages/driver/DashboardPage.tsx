@@ -5,6 +5,8 @@ import { KeralaScene } from '@/components/brand/KeralaScene'
 import { Logo } from '@/components/brand/Logo'
 import { DriverRideCard } from '@/components/driver/DriverRideCard'
 import { RequestCard } from '@/components/driver/RequestCard'
+import { VerificationBadge } from '@/components/driver/VerificationBadge'
+import { NotificationsLink } from '@/components/NotificationsLink'
 import { DriverPhoto } from '@/components/rides/DriverPhoto'
 import { Rating } from '@/components/rides/DriverSummary'
 import { Badge } from '@/components/ui/Badge'
@@ -58,6 +60,7 @@ function Hero({ profile }: { profile?: DriverProfile }) {
           <div className="mb-5 flex items-center gap-3 md:hidden">
             <Logo onDark />
             <Badge tone="green">Driver</Badge>
+            <NotificationsLink to="/driver/notifications" className="ml-auto bg-white/12" />
           </div>
           {profile ? (
             <Link to="/driver/profile" className="flex items-center gap-4 rounded-xl">
@@ -69,7 +72,7 @@ function Hero({ profile }: { profile?: DriverProfile }) {
                 </span>
                 <span className="mt-1.5 flex flex-wrap items-center gap-2">
                   <Rating value={profile.rating} />
-                  <Badge tone="amber">Not verified</Badge>
+                  <VerificationBadge status={profile.verificationStatus} />
                 </span>
               </span>
             </Link>

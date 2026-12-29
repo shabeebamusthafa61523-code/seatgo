@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { AuthRedirect } from '@/components/auth/AuthRedirect'
-import type { Role } from '@/components/navItems'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { FieldMessage } from '@/components/ui/FieldMessage'
@@ -13,14 +12,14 @@ import { PageContainer } from '@/layouts/PageContainer'
 import { getFieldErrors, getFormError } from '@/lib/formErrors'
 import { PHONE_PATTERN, PHONE_TITLE } from '@/lib/phone'
 
-const ROLES: { value: Role; label: string }[] = [
+const ROLES: { value: 'passenger' | 'driver'; label: string }[] = [
   { value: 'passenger', label: 'Travel' },
   { value: 'driver', label: 'Drive' },
 ]
 
 export function RegisterPage() {
   const location = useLocation()
-  const [role, setRole] = useState<Role>('passenger')
+  const [role, setRole] = useState<'passenger' | 'driver'>('passenger')
   const { mutate, isPending, error } = useRegister()
   const fields = getFieldErrors(error)
 

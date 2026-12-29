@@ -23,7 +23,7 @@ export interface Booking {
   farePerSeat: number
   totalFare: number
   status: BookingStatus
-  cancelledBy?: 'passenger' | 'driver'
+  cancelledBy?: 'passenger' | 'driver' | 'admin'
   createdAt: Date
   updatedAt: Date
 }
@@ -44,7 +44,7 @@ const bookingSchema = new Schema<Booking>(
     farePerSeat: { type: Number, required: true, min: 0 },
     totalFare: { type: Number, required: true, min: 0 },
     status: { type: String, enum: BOOKING_STATUSES, default: 'requested', required: true },
-    cancelledBy: { type: String, enum: ['passenger', 'driver'] },
+    cancelledBy: { type: String, enum: ['passenger', 'driver', 'admin'] },
   },
   { timestamps: true },
 )

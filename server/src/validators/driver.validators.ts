@@ -30,7 +30,12 @@ export const documentSchema = z
     vehicleId: objectId.optional(),
     documentNumber: z.string().trim().max(40).optional(),
     expiresOn: isoDate.refine((value) => value >= today(), 'This document has expired').optional(),
-    fileUrl: httpsUrl,
+    fileId: objectId.optional(),
+    fileUrl: httpsUrl.optional(),
+  })
+  .refine(({ fileId, fileUrl }) => Boolean(fileId || fileUrl), {
+    path: ['fileId'],
+    message: 'Upload a document file or provide a link',
   })
   .refine(({ kind, vehicleId }) => kind === 'driving_licence' || vehicleId, {
     path: ['vehicleId'],

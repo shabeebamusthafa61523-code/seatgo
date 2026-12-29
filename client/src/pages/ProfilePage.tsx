@@ -1,5 +1,6 @@
 import { SignOutButton } from '@/components/auth/SignOutButton'
 import { RoleSwitchLink } from '@/components/profile/RoleSwitchLink'
+import { PasswordCard } from '@/components/profile/PasswordCard'
 import { PersonalInfoCard } from '@/components/profile/PersonalInfoCard'
 import { SavedLocationsCard } from '@/components/profile/SavedLocationsCard'
 import { Card } from '@/components/ui/Card'
@@ -50,6 +51,7 @@ export function ProfilePage() {
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
           <PersonalInfoCard info={user} />
+          <PasswordCard />
           {profile ? (
             <Card title="Language">
               <SegmentedControl

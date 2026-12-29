@@ -4,18 +4,14 @@ import { RouteCard } from '@/components/rides/RouteCard'
 import { PlacePicker } from '@/components/search/PlacePicker'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Section } from '@/components/ui/Section'
-import { SkeletonList } from '@/components/ui/Skeleton'
-import { ErrorState } from '@/components/ui/StateMessage'
 import { getPlace } from '@/data/places'
-import { useDestinations, usePopularRoutes } from '@/hooks/useRides'
+import { getRoutesFrom, POPULAR_ROUTES } from '@/data/routes'
 import { PageContainer } from '@/layouts/PageContainer'
 import type { PlaceId, RouteSummary } from '@/types/ride'
 
 export function ExplorePage() {
   const [from, setFrom] = useState<PlaceId>('perinthalmanna')
   const [isPicking, setIsPicking] = useState(false)
-  const destinations = useDestinations(from)
-  const popular = usePopularRoutes()
 
   return (
     <PageContainer wide>
@@ -35,10 +31,10 @@ export function ExplorePage() {
 
       <div className="space-y-8">
         <Section title={`From ${getPlace(from).name}`} description="Nearest first">
-          <RouteList query={destinations} count={5} />
+          <RouteList routes={getRoutesFrom(from)} />
         </Section>
         <Section title="Popular across Kerala">
-          <RouteList query={popular} count={6} />
+          <RouteList routes={POPULAR_ROUTES} />
         </Section>
       </div>
 
@@ -52,19 +48,10 @@ export function ExplorePage() {
   )
 }
 
-interface RouteListProps {
-  query: { data?: RouteSummary[]; error: Error | null; refetch: () => unknown }
-  count: number
-}
-
-const GRID = 'grid gap-3 md:grid-cols-2 lg:grid-cols-3'
-
-function RouteList({ query: { data, error, refetch }, count }: RouteListProps) {
-  if (error) return <ErrorState error={error} onRetry={refetch} />
-  if (!data) return <SkeletonList count={count} itemClassName="h-20" className={GRID} />
+function RouteList({ routes }: { routes: RouteSummary[] }) {
   return (
-    <div className={GRID}>
-      {data.map((route) => (
+    <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+      {routes.map((route) => (
         <RouteCard key={`${route.from}-${route.to}`} route={route} />
       ))}
     </div>

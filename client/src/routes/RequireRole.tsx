@@ -2,6 +2,7 @@ import { ShieldX } from 'lucide-react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { SignOutButton } from '@/components/auth/SignOutButton'
 import type { Role } from '@/components/navItems'
+import { ButtonLink } from '@/components/ui/Button'
 import { SkeletonList } from '@/components/ui/Skeleton'
 import { ErrorState, StateMessage } from '@/components/ui/StateMessage'
 import { PageContainer } from '@/layouts/PageContainer'
@@ -34,8 +35,13 @@ export function RequireRole({ role }: { role: Role }) {
         <StateMessage
           icon={ShieldX}
           title="Not available for this account"
-          body="Sign in with a passenger or driver account to open this page."
+          body={
+            role === 'admin'
+              ? 'Only SeatGo admins can open this page.'
+              : 'Sign in with a passenger or driver account to open this page.'
+          }
         >
+          {user?.roles.includes('admin') && <ButtonLink to="/admin">Open the admin app</ButtonLink>}
           <SignOutButton redirectTo="/login" />
         </StateMessage>
       )}

@@ -18,6 +18,20 @@ export async function updatePersonalInfo({ email, ...info }: PersonalInfoInput):
   if (user?.id === data.id) setUser(data)
 }
 
+export async function updateProfilePhoto(photoUrl: string | null): Promise<void> {
+  const { data } = await api.patch<AuthUser>('/users/me', { photoUrl })
+  const { user, setUser } = useAuthStore.getState()
+  if (user?.id === data.id) setUser(data)
+}
+
+/** Signs out every other device. */
+export async function changePassword(input: {
+  currentPassword: string
+  newPassword: string
+}): Promise<void> {
+  await api.post('/auth/password', input)
+}
+
 export async function getPassengerProfile(): Promise<PassengerProfile> {
   return (await api.get<PassengerProfile>('/users/me/passenger')).data
 }

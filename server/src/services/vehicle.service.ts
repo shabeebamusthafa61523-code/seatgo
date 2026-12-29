@@ -1,7 +1,10 @@
+import type { ClientSession } from 'mongoose'
+import { DriverProfileModel } from '../models/DriverProfile.js'
 import { RideModel } from '../models/Ride.js'
 import { VehicleModel, type VehicleDocument } from '../models/Vehicle.js'
 import { AppError } from '../utils/AppError.js'
 import { formatDateTime } from '../utils/time.js'
+import { inTransaction } from '../utils/transaction.js'
 import type { VehicleInput } from '../validators/driver.validators.js'
 
 function toVehicleView(vehicle: VehicleDocument) {
@@ -30,8 +33,12 @@ async function assertUnusedRegistration(driver: string, registration: string, ow
   }
 }
 
-export async function findVehicle(driver: string, id: string): Promise<VehicleDocument> {
-  const vehicle = await VehicleModel.findOne({ _id: id, driver })
+export async function findVehicle(
+  driver: string,
+  id: string,
+  session: ClientSession | null = null,
+): Promise<VehicleDocument> {
+  const vehicle = await VehicleModel.findOne({ _id: id, driver }).session(session)
   if (!vehicle) throw new AppError(404, 'Vehicle not found')
   return vehicle
 }
@@ -72,4 +79,28 @@ export async function updateVehicle(driver: string, id: string, input: VehicleIn
   )
   if (!updated) throw new AppError(409, 'This vehicle just changed. Refresh and try again.')
   return toVehicleView(updated)
+}
+
+/** Finished rides keep their own copy of the details. Documents stay as a record of the checks. */
+export async function deleteVehicle(driver: string, id: string): Promise<void> {
+  await inTransaction(async (session) => {
+    // Publishing a ride writes here too, so a new ride cannot slip in with this vehicle.
+    await DriverProfileModel.updateOne(
+      { user: driver },
+      { $inc: { scheduleRevision: 1 } },
+      { session },
+    )
+    await findVehicle(driver, id, session)
+    const openRide = await RideModel.findOne({
+      vehicle: id,
+      status: { $in: ['scheduled', 'active'] },
+    }).session(session)
+    if (openRide) {
+      throw new AppError(
+        409,
+        `Your ride on ${formatDateTime(openRide.departureAt)} uses this vehicle. Finish or cancel it first.`,
+      )
+    }
+    await VehicleModel.deleteOne({ _id: id, driver }, { session })
+  })
 }

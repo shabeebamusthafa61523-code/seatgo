@@ -1,3 +1,4 @@
+import { AuditLogModel } from './AuditLog.js'
 import { BookingModel } from './Booking.js'
 import { ComplaintModel } from './Complaint.js'
 import { DriverDocumentModel } from './DriverDocument.js'
@@ -8,6 +9,7 @@ import { PaymentModel } from './Payment.js'
 import { ReviewModel } from './Review.js'
 import { RideModel } from './Ride.js'
 import { SessionModel } from './Session.js'
+import { StoredFileModel } from './StoredFile.js'
 import { UserModel } from './User.js'
 import { VehicleModel } from './Vehicle.js'
 
@@ -19,10 +21,12 @@ export const models: { init: () => Promise<unknown> }[] = [
   DriverProfileModel,
   VehicleModel,
   DriverDocumentModel,
+  StoredFileModel,
   RideModel,
   BookingModel,
   PaymentModel,
   ReviewModel,
   NotificationModel,
   ComplaintModel,
+  AuditLogModel,
 ]

@@ -7,7 +7,7 @@ import { Badge, type Tone } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet'
 import { getPlace } from '@/data/places'
-import { useAnswerRequest } from '@/hooks/useDriver'
+import { useAnswerRequest, useCancelAccepted } from '@/hooks/useDriver'
 import { formatDay, formatTime, formatTimeAgo } from '@/lib/date'
 import { formatRupees, pluralize } from '@/lib/format'
 import { useUiStore } from '@/stores/ui.store'
@@ -22,9 +22,10 @@ const STATUS: Record<RequestStatus, { label: string; tone: Tone }> = {
 
 export function RequestCard({ request }: { request: BookingRequest }) {
   const { id, passenger, pickup, dropoff, seats, ride, status, requestedAt } = request
-  const [openSheet, setOpenSheet] = useState<'passenger' | 'reject' | null>(null)
+  const [openSheet, setOpenSheet] = useState<'passenger' | 'reject' | 'cancel' | null>(null)
   const showToast = useUiStore((state) => state.showToast)
   const { mutateAsync, isPending, error, variables } = useAnswerRequest()
+  const cancellation = useCancelAccepted()
   const hasRoom = seats <= ride.availableSeats
 
   async function answer(accept: boolean) {
@@ -34,6 +35,16 @@ export function RequestCard({ request }: { request: BookingRequest }) {
       showToast(accept ? `${passenger.name} is on your ride` : 'Request rejected')
     } catch {
       // The error is shown on the card.
+    }
+  }
+
+  async function cancel() {
+    try {
+      await cancellation.mutateAsync(id)
+      setOpenSheet(null)
+      showToast('Booking cancelled')
+    } catch {
+      // The error is shown in the sheet.
     }
   }
 
@@ -104,6 +115,12 @@ export function RequestCard({ request }: { request: BookingRequest }) {
         </>
       )}
 
+      {status === 'accepted' && ride.status === 'scheduled' && (
+        <Button variant="danger" className="mt-3 w-full" onClick={() => setOpenSheet('cancel')}>
+          Cancel booking
+        </Button>
+      )}
+
       <PassengerSheet
         request={request}
         open={openSheet === 'passenger'}
@@ -118,6 +135,17 @@ export function RequestCard({ request }: { request: BookingRequest }) {
         loading={isPending}
         error={error}
         onConfirm={() => answer(false)}
+        onClose={() => setOpenSheet(null)}
+      />
+      <ConfirmSheet
+        open={openSheet === 'cancel'}
+        title="Cancel this booking?"
+        body={`${passenger.name} will be told, and ${pluralize(seats, 'seat')} will be offered again.`}
+        confirmLabel="Cancel booking"
+        dismissLabel="Keep it"
+        loading={cancellation.isPending}
+        error={cancellation.error}
+        onConfirm={cancel}
         onClose={() => setOpenSheet(null)}
       />
     </article>

@@ -17,6 +17,12 @@ const envSchema = z
     REFRESH_TOKEN_DAYS: z.coerce.number().int().min(1).max(90).default(30),
     COOKIE_SAME_SITE: z.enum(['strict', 'lax', 'none']).default('strict'),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+    // Cloudinary storage. Optional at process boot so tests can run without external credentials.
+    CLOUDINARY_CLOUD_NAME: z.string().trim().optional(),
+    CLOUDINARY_API_KEY: z.string().trim().optional(),
+    CLOUDINARY_API_SECRET: z.string().trim().optional(),
+    DOCUMENT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(365),
+    DOCUMENT_URL_TTL_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
   })
   .transform((values) => ({
     ...values,

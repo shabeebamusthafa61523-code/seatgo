@@ -13,7 +13,9 @@ export function ReviewsCard({ profile }: { profile: DriverProfile }) {
   return (
     <Card title="Ratings and reviews">
       <p className="flex items-center gap-3">
-        <span className="text-4xl font-extrabold tracking-tight">{profile.rating.toFixed(1)}</span>
+        <span className="text-4xl font-extrabold tracking-tight">
+          {profile.ratingCount > 0 ? profile.rating.toFixed(1) : 'New'}
+        </span>
         <span>
           <Stars value={Math.round(profile.rating)} />
           <span className="block text-sm text-muted">{profile.ratingCount} ratings</span>
@@ -26,6 +28,8 @@ export function ReviewsCard({ profile }: { profile: DriverProfile }) {
           </p>
         ) : !data ? (
           <SkeletonList count={2} itemClassName="h-16" />
+        ) : data.length === 0 ? (
+          <p className="text-sm text-muted">Reviews from passengers will appear here.</p>
         ) : (
           <ul className="space-y-4">
             {data.map(({ id, passengerName, rating, comment, date }) => (
@@ -35,7 +39,7 @@ export function ReviewsCard({ profile }: { profile: DriverProfile }) {
                   <span className="text-sm text-muted">{formatDay(date)}</span>
                 </p>
                 <Stars value={rating} />
-                <p className="mt-1 text-[15px]">{comment}</p>
+                {comment && <p className="mt-1 text-[15px]">{comment}</p>}
               </li>
             ))}
           </ul>

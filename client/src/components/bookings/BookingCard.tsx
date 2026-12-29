@@ -6,11 +6,10 @@ import { ButtonLink } from '@/components/ui/Button'
 import { defaultSearchDate, formatDay } from '@/lib/date'
 import { formatRupees, pluralize } from '@/lib/format'
 import { buildSearchPath } from '@/lib/search'
-import type { Booking } from '@/types/booking'
+import { canCancel, type Booking } from '@/types/booking'
 
 export function BookingCard({ booking }: { booking: Booking }) {
-  const { id, ride, seats, status } = booking
-  const isActive = status === 'requested' || status === 'confirmed'
+  const { id, ride, seats } = booking
   const searchAgain = buildSearchPath({
     from: ride.from,
     to: ride.to,
@@ -22,7 +21,7 @@ export function BookingCard({ booking }: { booking: Booking }) {
     <article className="rounded-card bg-white p-4 shadow-card sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-bold">{formatDay(ride.date)}</h2>
-        <StatusBadge status={status} />
+        <StatusBadge booking={booking} />
       </div>
       <RouteTimeline ride={ride} />
       <div className="my-4 border-t border-line" />
@@ -37,7 +36,7 @@ export function BookingCard({ booking }: { booking: Booking }) {
         <ButtonLink to={`/bookings/${id}`} variant="secondary">
           View booking
         </ButtonLink>
-        {isActive ? (
+        {canCancel(booking) ? (
           <CancelBookingButton bookingId={id} />
         ) : (
           <ButtonLink to={searchAgain}>Book again</ButtonLink>

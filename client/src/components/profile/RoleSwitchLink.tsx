@@ -1,6 +1,5 @@
 import { CarFront, ChevronRight, Ticket } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import type { Role } from '@/components/navItems'
 
 const TARGETS = {
   driver: { path: '/driver', icon: CarFront, title: 'Drive with SeatGo', body: 'Open the driver app' },
@@ -8,7 +7,7 @@ const TARGETS = {
 }
 
 /** Moves between the passenger and driver sides of the app. */
-export function RoleSwitchLink({ to }: { to: Role }) {
+export function RoleSwitchLink({ to }: { to: keyof typeof TARGETS }) {
   const { path, icon: Icon, title, body } = TARGETS[to]
   return (
     <Link

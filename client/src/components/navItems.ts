@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   Bell,
   CarFront,
   Compass,
@@ -14,7 +15,7 @@ import type { ComponentType } from 'react'
 import { PendingRequestsBadge } from '@/components/driver/PendingRequestsBadge'
 import { UnreadBadge } from '@/components/UnreadBadge'
 
-export type Role = 'passenger' | 'driver'
+export type Role = 'passenger' | 'driver' | 'admin'
 
 export interface NavItem {
   to: string
@@ -38,5 +39,12 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { to: '/driver/bookings', label: 'Bookings', icon: UsersRound, Badge: PendingRequestsBadge },
     { to: '/driver/earnings', label: 'Earnings', icon: IndianRupee },
     { to: '/driver/profile', label: 'Profile', icon: UserRound },
+  ],
+  admin: [
+    { to: '/admin', label: 'Overview', icon: LayoutDashboard },
+    { to: '/admin/drivers', label: 'Drivers', icon: BadgeCheck },
+    { to: '/admin/users', label: 'Users', icon: UsersRound },
+    { to: '/admin/rides', label: 'Rides', icon: CarFront },
+    { to: '/admin/bookings', label: 'Bookings', icon: Ticket },
   ],
 }

@@ -1,6 +1,6 @@
 export interface AppNotification {
   id: string
-  kind: 'ride' | 'tip'
+  kind: 'ride' | 'account' | 'tip'
   title: string
   body: string
   /** Epoch milliseconds. */

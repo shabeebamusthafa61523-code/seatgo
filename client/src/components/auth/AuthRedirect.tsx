@@ -10,7 +10,8 @@ export function AuthRedirect({ children }: { children: ReactNode }) {
   const { state } = useLocation() as { state: { from?: string } | null }
 
   if (user) {
-    const home = user.roles.includes('driver') ? '/driver' : '/'
+    const { roles } = user
+    const home = roles.includes('admin') ? '/admin' : roles.includes('driver') ? '/driver' : '/'
     return <Navigate to={state?.from ?? home} replace />
   }
   if (status === 'loading') {

@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import jwt from 'jsonwebtoken'
+import type { ClientSession } from 'mongoose'
 import { env } from '../config/env.js'
 import { SessionModel } from '../models/Session.js'
 import { AppError } from '../utils/AppError.js'
@@ -94,6 +95,16 @@ async function revokeSession(sessionId: string): Promise<void> {
   await SessionModel.updateOne({ _id: sessionId }, { revokedAt: new Date() })
 }
 
-export async function revokeUserSessions(userId: string): Promise<void> {
-  await SessionModel.updateMany({ user: userId, revokedAt: null }, { revokedAt: new Date() })
+/** Ends every session of a user, except the one a refresh token belongs to when it is given. */
+export async function revokeUserSessions(
+  userId: string,
+  { session, keepToken = '' }: { session?: ClientSession; keepToken?: string } = {},
+): Promise<void> {
+  const [keepId = ''] = keepToken.split('.')
+  const keep = { _id: keepId, tokenHash: hashToken(keepToken) }
+  await SessionModel.updateMany(
+    { user: userId, revokedAt: null, $nor: [keep] },
+    { revokedAt: new Date() },
+    { session },
+  )
 }

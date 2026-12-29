@@ -11,6 +11,8 @@ export interface DriverDocument {
   driver: Types.ObjectId
   /** Set for documents that belong to one vehicle. */
   vehicle?: Types.ObjectId
+  /** Reference to the private Cloudinary metadata record, when uploaded via /api/uploads. */
+  file?: Types.ObjectId
   kind: (typeof DOCUMENT_KINDS)[number]
   documentNumber?: string
   expiresOn?: string
@@ -26,6 +28,7 @@ const driverDocumentSchema = new Schema<DriverDocument>(
   {
     driver: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     vehicle: { type: Schema.Types.ObjectId, ref: 'Vehicle' },
+    file: { type: Schema.Types.ObjectId, ref: 'StoredFile' },
     kind: { type: String, enum: DOCUMENT_KINDS, required: true },
     documentNumber: { type: String, trim: true, maxlength: 40 },
     expiresOn: String,

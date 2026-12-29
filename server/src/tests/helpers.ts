@@ -40,7 +40,7 @@ export interface Actor {
   token: string
   account: ReturnType<typeof newAccount>
   get: (path: string) => request.Test
-  send: (method: 'post' | 'patch' | 'put', path: string, body?: object) => request.Test
+  send: (method: 'post' | 'patch' | 'put' | 'delete', path: string, body?: object) => request.Test
 }
 
 export async function signUp(role: 'passenger' | 'driver', name?: string): Promise<Actor> {

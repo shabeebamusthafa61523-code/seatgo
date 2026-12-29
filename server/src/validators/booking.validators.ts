@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { VEHICLE_TYPES } from '../models/Vehicle.js'
 import { isoDate, objectId, placeId, seats } from './common.js'
 
 export const searchRidesQuery = z
@@ -11,6 +12,9 @@ export const searchRidesQuery = z
     to: placeId,
     date: isoDate,
     passengers: z.coerce.number().pipe(seats).default(1),
+    /** Rupees per seat. */
+    maxFare: z.coerce.number().int().min(10).max(5000).optional(),
+    vehicleType: z.enum(VEHICLE_TYPES).optional(),
   })
   .refine(({ from, lat, lng }) => from || (lat !== undefined && lng !== undefined), {
     path: ['from'],
@@ -26,6 +30,9 @@ export const createBookingSchema = z.object({
   seats,
   pickup: z.string().trim().min(1).max(80),
   dropoff: z.string().trim().min(1).max(80),
+  /** What the passenger saw, to refuse the booking if the driver has changed it since. */
+  farePerSeat: z.int().optional(),
+  departsAt: z.int().optional(),
 })
 export type CreateBookingInput = z.output<typeof createBookingSchema>
 

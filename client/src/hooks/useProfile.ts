@@ -55,5 +55,13 @@ export function useUpdatePassengerProfile({ quiet = false } = {}) {
   })
 }
 
-export const useUpdatePersonalInfo = () =>
-  useMutation({ mutationFn: userService.updatePersonalInfo })
+export function useUpdatePersonalInfo() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: userService.updatePersonalInfo,
+    // The driver profile shows the same name and phone number.
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['driver', 'profile'] }),
+  })
+}
+
+export const useChangePassword = () => useMutation({ mutationFn: userService.changePassword })

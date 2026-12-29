@@ -1,9 +1,14 @@
 import { Router } from 'express'
 import * as authController from '../controllers/auth.controller.js'
-import { requireTrustedOrigin } from '../middleware/auth.js'
-import { loginLimiters, refreshLimiter, registerLimiter } from '../middleware/rateLimit.js'
+import { requireAuth, requireTrustedOrigin } from '../middleware/auth.js'
+import {
+  loginLimiters,
+  passwordCheckLimiter,
+  refreshLimiter,
+  registerLimiter,
+} from '../middleware/rateLimit.js'
 import { validateBody } from '../middleware/validate.js'
-import { loginSchema, registerSchema } from '../validators/auth.validators.js'
+import { changePasswordSchema, loginSchema, registerSchema } from '../validators/auth.validators.js'
 
 export const authRouter = Router()
 
@@ -16,3 +21,11 @@ authRouter.post('/register/driver', register, authController.registerDriver)
 authRouter.post('/login', validateBody(loginSchema), loginLimiters, authController.login)
 authRouter.post('/refresh', refreshLimiter, authController.refresh)
 authRouter.post('/logout', authController.logout)
+// Here rather than under /users, because the refresh cookie is sent only to /auth.
+authRouter.post(
+  '/password',
+  requireAuth,
+  validateBody(changePasswordSchema),
+  passwordCheckLimiter,
+  authController.changePassword,
+)
