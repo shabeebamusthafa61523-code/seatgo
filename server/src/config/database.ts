@@ -1,5 +1,7 @@
 import mongoose from 'mongoose'
+import { needsEmailMigration } from '../migrations/optionalEmail.js'
 import { models } from '../models/index.js'
+import { UserModel } from '../models/User.js'
 import { env } from './env.js'
 
 mongoose.set('strictQuery', true)
@@ -13,6 +15,11 @@ export async function connectDatabase(): Promise<void> {
   await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 10_000 })
   await Promise.all(models.map((model) => model.init()))
   console.log('MongoDB connected.')
+  if (await needsEmailMigration(UserModel.collection)) {
+    console.warn(
+      'Only one account can be without an email address. See docs/phone-login-migration.md.',
+    )
+  }
 }
 
 export async function disconnectDatabase(): Promise<void> {

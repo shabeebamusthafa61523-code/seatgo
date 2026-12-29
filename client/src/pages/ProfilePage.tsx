@@ -5,9 +5,14 @@ import { SavedLocationsCard } from '@/components/profile/SavedLocationsCard'
 import { Card } from '@/components/ui/Card'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { SkeletonList } from '@/components/ui/Skeleton'
+import { ErrorState } from '@/components/ui/StateMessage'
 import { Switch } from '@/components/ui/Switch'
+import { usePassengerProfile, useUpdatePassengerProfile } from '@/hooks/useProfile'
 import { PageContainer } from '@/layouts/PageContainer'
-import { useProfileStore, type Language } from '@/stores/profile.store'
+import { useAuthStore } from '@/stores/auth.store'
+import { useUiStore } from '@/stores/ui.store'
+import type { Language, PassengerProfile } from '@/types/profile'
 
 const LANGUAGES: { value: Language; label: string }[] = [
   { value: 'en', label: 'English' },
@@ -16,7 +21,16 @@ const LANGUAGES: { value: Language; label: string }[] = [
 ]
 
 export function ProfilePage() {
-  const { info, language, setLanguage, settings, updateSettings } = useProfileStore()
+  const user = useAuthStore((state) => state.user)
+  const showToast = useUiStore((state) => state.showToast)
+  const { data: profile, error, refetch } = usePassengerProfile()
+  const { mutate } = useUpdatePassengerProfile()
+
+  // The route guard lets nobody in without an account.
+  if (!user) return null
+
+  const save = (changes: Partial<PassengerProfile>, message: string) =>
+    mutate(changes, { onSuccess: () => showToast(message) })
 
   return (
     <PageContainer wide>
@@ -26,48 +40,64 @@ export function ProfilePage() {
           aria-hidden
           className="grid size-16 shrink-0 place-items-center rounded-full bg-accent text-2xl font-extrabold text-ink"
         >
-          {info.name.charAt(0).toUpperCase()}
+          {user.name.charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-xl font-extrabold tracking-tight">{info.name}</p>
-          <p className="text-white/90">{info.phone}</p>
+          <p className="truncate text-xl font-extrabold tracking-tight">{user.name}</p>
+          <p className="text-white/90">{user.phone}</p>
         </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
-          <PersonalInfoCard />
-          <Card title="Language">
-            <SegmentedControl
-              label="Language"
-              options={LANGUAGES}
-              value={language}
-              onChange={setLanguage}
-            />
-            {language !== 'en' && (
-              <p className="mt-3 text-sm text-muted">
-                Your choice is saved. SeatGo is only available in English for now.
-              </p>
-            )}
-          </Card>
+          <PersonalInfoCard info={user} />
+          {profile ? (
+            <Card title="Language">
+              <SegmentedControl
+                label="Language"
+                options={LANGUAGES}
+                value={profile.language}
+                onChange={(language) => save({ language }, 'Language saved')}
+              />
+              {profile.language !== 'en' && (
+                <p className="mt-3 text-sm text-muted">
+                  Your choice is saved. SeatGo is only available in English for now.
+                </p>
+              )}
+            </Card>
+          ) : error ? (
+            <ErrorState error={error} onRetry={refetch} />
+          ) : (
+            <SkeletonList count={1} itemClassName="h-32" />
+          )}
         </div>
         <div className="space-y-4">
-          <SavedLocationsCard />
-          <Card title="Settings">
-            <div className="divide-y divide-line">
-              <Switch
-                label="Ride updates"
-                description="Requests, confirmations and cancellations"
-                checked={settings.rideUpdates}
-                onChange={(rideUpdates) => updateSettings({ rideUpdates })}
-              />
-              <Switch
-                label="Tips"
-                description="Ways to get more from SeatGo"
-                checked={settings.tips}
-                onChange={(tips) => updateSettings({ tips })}
-              />
-            </div>
-          </Card>
+          {profile ? (
+            <>
+              <SavedLocationsCard savedLocations={profile.savedLocations} />
+              <Card title="Settings">
+                <div className="divide-y divide-line">
+                  <Switch
+                    label="Ride updates"
+                    description="Requests, confirmations and cancellations"
+                    checked={profile.settings.rideUpdates}
+                    onChange={(rideUpdates) =>
+                      save({ settings: { ...profile.settings, rideUpdates } }, 'Settings saved')
+                    }
+                  />
+                  <Switch
+                    label="Tips"
+                    description="Ways to get more from SeatGo"
+                    checked={profile.settings.tips}
+                    onChange={(tips) =>
+                      save({ settings: { ...profile.settings, tips } }, 'Settings saved')
+                    }
+                  />
+                </div>
+              </Card>
+            </>
+          ) : (
+            !error && <SkeletonList count={2} itemClassName="h-48" />
+          )}
           <RoleSwitchLink to="driver" />
           <SignOutButton />
         </div>

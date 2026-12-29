@@ -41,9 +41,15 @@ export async function register(input: RegisterInput, role: 'passenger' | 'driver
   return signIn(user)
 }
 
+const byIdentifier = (identifier: string) =>
+  identifier.includes('@') ? { email: identifier } : { phone: identifier }
+
+export async function findAccountId(identifier: string): Promise<string | undefined> {
+  return (await UserModel.exists(byIdentifier(identifier)))?._id.toString()
+}
+
 export async function login({ identifier, password }: LoginInput) {
-  const field = identifier.includes('@') ? 'email' : 'phone'
-  const user = await UserModel.findOne({ [field]: identifier }).select('+passwordHash')
+  const user = await UserModel.findOne(byIdentifier(identifier)).select('+passwordHash')
   const isValid = await verifyPassword(user?.passwordHash, password)
   // The same answer for an unknown account and a wrong password.
   if (!user || !isValid) throw new AppError(401, 'Those sign-in details are not correct')

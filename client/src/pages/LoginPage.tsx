@@ -9,6 +9,7 @@ import { TextField } from '@/components/ui/TextField'
 import { useLogin } from '@/hooks/useAuth'
 import { PageContainer } from '@/layouts/PageContainer'
 import { getFieldErrors, getFormError } from '@/lib/formErrors'
+import { PHONE_PATTERN, PHONE_TITLE } from '@/lib/phone'
 
 export function LoginPage() {
   const location = useLocation()
@@ -27,16 +28,17 @@ export function LoginPage() {
   return (
     <AuthRedirect>
       <PageContainer>
-        <PageHeader title="Sign in" description="Use your email address or phone number" />
+        <PageHeader title="Sign in" description="Use your phone number and password" />
         <Card>
           <form onSubmit={submit} className="space-y-4">
             <TextField
-              label="Email or phone"
+              label="Phone"
               name="identifier"
+              type="tel"
               required
-              pattern=".*\S.*"
+              pattern={PHONE_PATTERN}
+              title={PHONE_TITLE}
               autoComplete="username"
-              autoCapitalize="none"
               error={fields.identifier}
             />
             <TextField

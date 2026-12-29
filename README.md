@@ -58,6 +58,7 @@ Health check: <http://localhost:5000/api/health>
 | `npm start`         | -                            | Run the build           |
 | `npm test`          | -                            | API tests               |
 | `npm run create-admin` | -                         | Create an admin account |
+| `npm run migrate:optional-email` | -               | Check or migrate the email index |
 
 ## Environment variables
 
@@ -90,8 +91,8 @@ an HTTP-only cookie, so browser requests to `/auth` need `withCredentials: true`
 | ----------------------------------------- | ---------------- | --------- | -------------------------------------------- |
 | `/health`                                 | GET              | anyone    | Server and database status                   |
 | `/auth/register/passenger`, `.../driver`  | POST             | anyone    | Create an account and sign in                |
-| `/auth/login`, `/refresh`, `/logout`      | POST             | anyone    | Email or phone, and password                 |
-| `/users/me`                               | GET, PATCH       | signed in | Name, email, phone, photo                    |
+| `/auth/login`, `/refresh`, `/logout`      | POST             | anyone    | Phone number and password                    |
+| `/users/me`                               | GET, PATCH       | signed in | Name, phone, email, photo                    |
 | `/users/me/passenger`                     | GET, PATCH       | passenger | Language, saved places, settings             |
 | `/users/me/driver`                        | POST             | passenger | Start driving with the same account          |
 | `/driver/profile`                         | GET, PATCH       | driver    | Licence, experience, verification status     |
@@ -119,8 +120,8 @@ Nobody is verified automatically. A driver adds a licence and a vehicle, submits
 for verification. An admin approves the documents and then the driver. Only then can the driver publish rides,
 and only with an approved vehicle. A new licence number or number plate has to be approved again.
 
-There is no way to sign up as an admin. Set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE` and `ADMIN_PASSWORD` in
-`server/.env`, run `npm run create-admin`, then remove them.
+There is no way to sign up as an admin. Set `ADMIN_NAME`, `ADMIN_PHONE`, `ADMIN_PASSWORD` and, if
+wanted, `ADMIN_EMAIL` in `server/.env`, run `npm run create-admin`, then remove them.
 
 ### Tests
 
@@ -133,6 +134,13 @@ TypeScript is pinned to 6.0.x because `typescript-eslint` does not support 7.x y
 
 ## Sign-in
 
+People sign in with an Indian mobile number and a password. Numbers are stored as `+91XXXXXXXXXX`, however they
+are typed. Email is optional. The API still accepts an email address at `/auth/login` for older accounts, but the
+screens do not offer it. Changing a phone number needs the current password. There is no SMS verification or
+password reset yet.
+
+A database made before email became optional needs [one migration](docs/phone-login-migration.md).
+
 Registration, sign-in, sign-out and session renewal use the API, so start the server first. The access token is
 kept in memory and the refresh token in an HTTP-only cookie: neither is in browser storage. Open the client at
 the address in `CLIENT_URL` (`localhost`, not `127.0.0.1`), or the browser will block the requests.
@@ -143,8 +151,8 @@ the API and which still use demo data.
 
 ## Demo data
 
-Apart from sign-in, the screens do not call the API yet. `client/src/services/` returns fictional rides built in
-`client/src/data/`, and bookings, profile and recent searches are kept in the browser's local storage.
+Apart from sign-in and the passenger profile, the screens do not call the API yet. `client/src/services/` returns fictional rides built in
+`client/src/data/`, and bookings and recent searches are kept in the browser's local storage.
 A simulated driver accepts each seat request after about 8 seconds. Clear the site's storage to start again.
 
 To connect the real API, replace the function bodies in `client/src/services/`; hooks and pages stay the same.

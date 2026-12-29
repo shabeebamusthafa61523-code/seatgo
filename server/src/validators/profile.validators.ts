@@ -4,7 +4,15 @@ import { today } from '../utils/time.js'
 import { email, httpsUrl, isoDate, personName, phone, placeId } from './common.js'
 
 export const updateUserSchema = z
-  .object({ name: personName, email, phone, photoUrl: httpsUrl.nullable() })
+  .object({
+    name: personName,
+    /** Null removes it. */
+    email: email.nullable(),
+    phone,
+    photoUrl: httpsUrl.nullable(),
+    /** Needed only to change the phone number, because that is how people sign in. */
+    currentPassword: z.string().min(1, 'Enter your password').max(128),
+  })
   .partial()
 export type UpdateUserInput = z.output<typeof updateUserSchema>
 

@@ -1,10 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { usePassengerProfile } from '@/hooks/useProfile'
 import * as notificationsService from '@/services/notifications.service'
-import { useProfileStore } from '@/stores/profile.store'
+import type { Settings } from '@/types/profile'
+
+/** Used for guests, and until the settings have loaded. */
+const SHOW_ALL: Settings = { rideUpdates: true, tips: true }
 
 /** Notifications the passenger has chosen to see in their settings. */
 export function useNotifications() {
-  const { rideUpdates, tips } = useProfileStore((state) => state.settings)
+  const { rideUpdates, tips } = usePassengerProfile().data?.settings ?? SHOW_ALL
   const query = useQuery({
     queryKey: ['notifications'],
     queryFn: notificationsService.getNotifications,

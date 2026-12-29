@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Bookmark, MapPin, Search } from 'lucide-react'
 import { Sheet } from '@/components/ui/Sheet'
 import { PLACES, getPlace } from '@/data/places'
-import { useProfileStore } from '@/stores/profile.store'
+import { usePassengerProfile } from '@/hooks/useProfile'
 import type { PlaceId } from '@/types/ride'
 
 interface PlacePickerProps {
@@ -42,7 +42,7 @@ type PlaceListProps = Required<Pick<PlacePickerProps, 'exclude' | 'showSaved' | 
 
 function PlaceList({ exclude, showSaved, onSelect }: PlaceListProps) {
   const [term, setTerm] = useState('')
-  const savedLocations = useProfileStore((state) => state.savedLocations)
+  const savedLocations = usePassengerProfile().data?.savedLocations ?? []
   const needle = term.trim().toLowerCase()
   const matches = PLACES.filter(
     ({ id, name, nameMl, stops }) =>

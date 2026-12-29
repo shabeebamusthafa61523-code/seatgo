@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "tsx src/tests/run.ts",
-    "create-admin": "tsx src/scripts/createAdmin.ts"
+    "create-admin": "tsx src/scripts/createAdmin.ts",
+    "migrate:optional-email": "tsx src/scripts/migrateOptionalEmail.ts"
   },
   "dependencies": {
     "argon2": "^0.45.3",

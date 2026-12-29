@@ -13,7 +13,7 @@ import { getPlace } from '@/data/places'
 import { useNearbyRides, usePopularRoutes } from '@/hooks/useRides'
 import { defaultSearchDate, getGreeting } from '@/lib/date'
 import { buildSearchPath } from '@/lib/search'
-import { useProfileStore } from '@/stores/profile.store'
+import { useAuthStore } from '@/stores/auth.store'
 import { useSearchStore } from '@/stores/search.store'
 import type { PlaceId, SearchQuery } from '@/types/ride'
 
@@ -37,7 +37,7 @@ export function HomePage() {
 
 function Hero() {
   const navigate = useNavigate()
-  const name = useProfileStore((state) => state.info.name)
+  const name = useAuthStore((state) => state.user?.name)
   const { draft, setDraft, addRecent } = useSearchStore()
 
   function search(query: SearchQuery) {
@@ -66,7 +66,8 @@ function Hero() {
             </Link>
           </div>
           <p className="mt-5 font-medium text-white/90 lg:text-lg">
-            {getGreeting()}, {name.split(' ')[0]}
+            {getGreeting()}
+            {name && `, ${name.split(' ')[0]}`}
           </p>
           <h1 className="mt-0.5 max-w-md text-[26px] leading-[1.15] font-extrabold tracking-tight text-balance lg:mt-3 lg:text-5xl">
             Every seat has a destination.

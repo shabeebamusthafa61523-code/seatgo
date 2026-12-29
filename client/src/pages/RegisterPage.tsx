@@ -11,6 +11,7 @@ import { TextField } from '@/components/ui/TextField'
 import { useRegister } from '@/hooks/useAuth'
 import { PageContainer } from '@/layouts/PageContainer'
 import { getFieldErrors, getFormError } from '@/lib/formErrors'
+import { PHONE_PATTERN, PHONE_TITLE } from '@/lib/phone'
 
 const ROLES: { value: Role; label: string }[] = [
   { value: 'passenger', label: 'Travel' },
@@ -30,8 +31,8 @@ export function RegisterPage() {
     mutate({
       role,
       name: read('name'),
-      email: read('email'),
       phone: read('phone'),
+      email: read('email') || undefined,
       password: String(form.get('password')),
     })
   }
@@ -68,22 +69,22 @@ export function RegisterPage() {
               error={fields.name}
             />
             <TextField
-              label="Email"
-              name="email"
-              type="email"
-              required
-              autoComplete="email"
-              error={fields.email}
-            />
-            <TextField
               label="Phone"
               name="phone"
               type="tel"
               required
-              pattern="(\+91[ ]?)?[6-9][0-9]{4}[ ]?[0-9]{5}"
-              title="Enter a 10-digit Indian mobile number"
+              pattern={PHONE_PATTERN}
+              title={PHONE_TITLE}
               autoComplete="tel"
+              hint="You will sign in with this number"
               error={fields.phone}
+            />
+            <TextField
+              label="Email (optional)"
+              name="email"
+              type="email"
+              autoComplete="email"
+              error={fields.email}
             />
             <TextField
               label="Password"

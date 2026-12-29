@@ -3,6 +3,7 @@ import { DriverProfileModel, type DriverProfileDocument } from '../models/Driver
 import { PassengerProfileModel } from '../models/PassengerProfile.js'
 import { UserModel, type User } from '../models/User.js'
 import { AppError } from '../utils/AppError.js'
+import { verifyPassword } from '../utils/password.js'
 import { inTransaction } from '../utils/transaction.js'
 import type {
   UpdateDriverInput,
@@ -31,10 +32,29 @@ export async function getUser(userId: string) {
   return user
 }
 
-export async function updateUser(userId: string, { photoUrl, ...changes }: UpdateUserInput) {
+/** Until numbers are confirmed by a code, the password shows that the owner is asking. */
+async function requirePassword(userId: string, password: string | undefined): Promise<void> {
+  const fail = (status: number, message: string) =>
+    new AppError(status, message, [{ path: 'currentPassword', message }])
+  if (password === undefined) {
+    throw fail(400, 'Enter your current password to change your phone number')
+  }
+  const user = await UserModel.findById(userId).select('+passwordHash')
+  // Not a 401, which would mean that the session has ended.
+  if (!(await verifyPassword(user?.passwordHash, password))) {
+    throw fail(403, 'That password is not correct')
+  }
+}
+
+export async function updateUser(
+  userId: string,
+  { photoUrl, email, currentPassword, ...changes }: UpdateUserInput,
+) {
   const user = await getUser(userId)
+  if (changes.phone && changes.phone !== user.phone) await requirePassword(userId, currentPassword)
   user.set(changes)
-  // Null removes the photo; undefined leaves it alone.
+  // Null removes these; undefined leaves them alone.
+  if (email !== undefined) user.set('email', email ?? undefined)
   if (photoUrl !== undefined) user.set('photoUrl', photoUrl ?? undefined)
   await user.save()
   return toUserView(user)

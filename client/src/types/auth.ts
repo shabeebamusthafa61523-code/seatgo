@@ -1,7 +1,7 @@
 export interface AuthUser {
   id: string
   name: string
-  email: string
+  email?: string
   phone: string
   photoUrl?: string
   /** A driver account also has the passenger role. */
@@ -15,14 +15,14 @@ export interface Session {
 }
 
 export interface LoginInput {
-  /** Email address or phone number. */
+  /** Phone number, in any common form. */
   identifier: string
   password: string
 }
 
 export interface RegisterInput {
   name: string
-  email: string
   phone: string
+  email?: string
   password: string
 }

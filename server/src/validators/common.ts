@@ -19,8 +19,10 @@ export const email = z
 /** Accepts common ways of writing an Indian mobile number and stores +91XXXXXXXXXX. */
 export const phone = z
   .string()
-  .transform((value) => value.replace(/[\s-]/g, ''))
-  .pipe(z.string().regex(/^(\+?91)?[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number'))
+  .transform((value) => value.replace(/[\s().-]/g, ''))
+  .pipe(
+    z.string().regex(/^(?:\+91|0091|91|0)?[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number'),
+  )
   .transform((value) => `+91${value.slice(-10)}`)
 
 export const idParams = z.object({ id: objectId })
