@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom'
 import { BookingStatusPanel } from '@/components/bookings/BookingStatusPanel'
 import { CancelBookingButton } from '@/components/bookings/CancelBookingButton'
+import { LiveDriverLocationCard } from '@/components/bookings/LiveDriverLocationCard'
 import { DriverSummary } from '@/components/rides/DriverSummary'
 import { FareBreakdown } from '@/components/rides/FareBreakdown'
 import { RouteTimeline } from '@/components/rides/RouteTimeline'
@@ -44,6 +45,7 @@ function BookingDetails({ booking }: { booking: Booking }) {
   return (
     <div className="space-y-4">
       <BookingStatusPanel booking={booking} />
+      {booking.status === 'confirmed' && <LiveDriverLocationCard rideId={ride.id} />}
       <Card title={formatDay(ride.date)}>
         <RouteTimeline ride={ride} pickup={pickup} dropoff={dropoff} />
         <div className="my-4 border-t border-line" />

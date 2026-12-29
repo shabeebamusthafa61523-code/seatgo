@@ -5,6 +5,7 @@ import { revokeSessionByToken } from '../services/token.service.js'
 import { AppError } from '../utils/AppError.js'
 import { currentUserId } from '../utils/currentUser.js'
 import type {
+  AdminPinInput,
   ChangePasswordInput,
   LoginInput,
   RegisterInput,
@@ -48,6 +49,10 @@ export async function registerDriver(req: Request, res: Response): Promise<void>
 
 export async function login(req: Request, res: Response): Promise<void> {
   sendSession(res, 200, await authService.login(req.body as LoginInput))
+}
+
+export async function loginWithAdminPin(req: Request, res: Response): Promise<void> {
+  sendSession(res, 200, await authService.loginWithAdminPin((req.body as AdminPinInput).pin))
 }
 
 export async function refresh(req: Request, res: Response): Promise<void> {

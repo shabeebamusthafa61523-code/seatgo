@@ -1,4 +1,6 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
 import type { ClientSession } from 'mongoose'
+import { env } from '../config/env.js'
 import { DriverProfileModel } from '../models/DriverProfile.js'
 import { PassengerProfileModel } from '../models/PassengerProfile.js'
 import { UserModel, type Role, type User } from '../models/User.js'
@@ -64,6 +66,23 @@ export async function login({ identifier, password }: LoginInput) {
   if (!user || !isValid) throw new AppError(401, 'Those sign-in details are not correct')
   if (user.status !== 'active') throw new AppError(403, 'This account is suspended')
   return signIn(user)
+}
+
+function pinsMatch(provided: string, expected: string): boolean {
+  const a = createHash('sha256').update(provided).digest()
+  const b = createHash('sha256').update(expected).digest()
+  return timingSafeEqual(a, b)
+}
+
+/** Verifies the server-side SUPERADMIN_PIN env var and issues a real admin session. */
+export async function loginWithAdminPin(pin: string) {
+  const expected = env.SUPERADMIN_PIN
+  if (!expected) throw new AppError(503, 'Admin PIN sign-in is not configured on the server')
+  if (!pinsMatch(pin, expected)) throw new AppError(401, 'Invalid admin PIN')
+
+  const admin = await UserModel.findOne({ roles: 'admin', status: 'active' }).sort({ createdAt: -1 })
+  if (!admin) throw new AppError(404, 'No active admin account found')
+  return signIn(admin)
 }
 
 export async function refresh(refreshToken: string) {

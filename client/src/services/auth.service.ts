@@ -56,6 +56,12 @@ async function signIn(path: string, input: LoginInput | RegisterInput): Promise<
 
 export const login = (input: LoginInput) => signIn('/auth/login', input)
 
+export async function loginWithAdminPin(pin: string): Promise<void> {
+  const { data } = await withCookieLock(() => client.post<Session>('/auth/admin-pin', { pin }))
+  applySession(data)
+  notifyTabs({ type: 'signedIn', userId: data.user.id })
+}
+
 export const register = (role: 'passenger' | 'driver', input: RegisterInput) =>
   signIn(`/auth/register/${role}`, input)
 

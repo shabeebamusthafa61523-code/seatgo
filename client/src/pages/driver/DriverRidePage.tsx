@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MapPinOff } from 'lucide-react'
 import { useParams } from 'react-router-dom'
+import { LiveLocationShareCard } from '@/components/driver/LiveLocationShareCard'
 import { RequestCard } from '@/components/driver/RequestCard'
 import { RideNumbers } from '@/components/driver/RideNumbers'
 import { RideStatusBadge } from '@/components/driver/RideStatusBadge'
@@ -75,6 +76,7 @@ function ManageRide({ ride, requests }: { ride: DriverRide; requests: BookingReq
           </div>
           <RideActions ride={ride} />
         </Card>
+        {ride.status === 'active' && <LiveLocationShareCard rideId={ride.id} />}
         <Card title="Details">
           <DetailList
             items={[

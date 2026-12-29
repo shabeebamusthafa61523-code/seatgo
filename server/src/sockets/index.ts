@@ -1,12 +1,37 @@
 import type { Server as HttpServer } from 'node:http'
+import { Types } from 'mongoose'
 import { Server } from 'socket.io'
 import { env } from '../config/env.js'
+import { BookingModel } from '../models/Booking.js'
+import { DriverProfileModel } from '../models/DriverProfile.js'
+import { RideModel } from '../models/Ride.js'
 import { UserModel } from '../models/User.js'
 import { readAccessToken } from '../services/token.service.js'
 
 let io: Server | undefined
 
 const userRoom = (userId: string) => `user:${userId}`
+const rideRoom = (rideId: string) => `ride:${rideId}`
+
+interface LocationPayload {
+  rideId: string
+  lat: number
+  lng: number
+  heading?: number | null
+}
+
+function isValidCoordinates(lat: unknown, lng: unknown): lat is number {
+  return (
+    typeof lat === 'number' &&
+    typeof lng === 'number' &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  )
+}
 
 /** Attaches Socket.IO to the HTTP server. Clients connect with `auth: { token: accessToken }`. */
 export function createSocketServer(httpServer: HttpServer): Server {
@@ -18,6 +43,7 @@ export function createSocketServer(httpServer: HttpServer): Server {
       const user = await UserModel.findById(userId).select('status').lean()
       if (user?.status !== 'active') throw new Error('Inactive account')
 
+      socket.data.userId = userId
       await socket.join(userRoom(userId))
       // The client reconnects with a fresh token.
       const timer = setTimeout(() => socket.disconnect(true), expiresAt.getTime() - Date.now())
@@ -26,6 +52,94 @@ export function createSocketServer(httpServer: HttpServer): Server {
     } catch {
       next(new Error('Unauthorized'))
     }
+  })
+
+  io.on('connection', (socket) => {
+    const userId = socket.data.userId as string
+
+    /** Joins a ride room if the caller is the ride's driver or a confirmed passenger. */
+    socket.on('ride:join', async (rideId: unknown) => {
+      if (typeof rideId !== 'string' || !Types.ObjectId.isValid(rideId)) return
+      try {
+        const ride = await RideModel.findById(rideId).select('driver status').lean()
+        if (!ride || (ride.status !== 'scheduled' && ride.status !== 'active')) return
+
+        const isDriver = ride.driver.toString() === userId
+        if (!isDriver) {
+          const confirmed = await BookingModel.exists({
+            ride: ride._id,
+            passenger: userId,
+            status: 'confirmed',
+          })
+          if (!confirmed) return
+        }
+
+        await socket.join(rideRoom(rideId))
+
+        // Send the driver's last known position right away so the map isn't blank.
+        const profile = await DriverProfileModel.findOne({ user: ride.driver })
+          .select('currentLocation updatedAt')
+          .lean()
+        if (profile?.currentLocation) {
+          const [lng, lat] = profile.currentLocation.coordinates
+          socket.emit('ride:location', {
+            rideId,
+            lat,
+            lng,
+            updatedAt: Date.now(),
+          })
+        }
+      } catch {
+        // Ignore transient read failures.
+      }
+    })
+
+    socket.on('ride:leave', (rideId: unknown) => {
+      if (typeof rideId === 'string') void socket.leave(rideRoom(rideId))
+    })
+
+    /** Accepts live GPS updates only from the driver of an active ride. */
+    socket.on('driver:location', async (payload: Partial<LocationPayload> | null | undefined) => {
+      if (!payload || typeof payload.rideId !== 'string' || !Types.ObjectId.isValid(payload.rideId)) {
+        return
+      }
+      if (!isValidCoordinates(payload.lat, payload.lng)) return
+
+      try {
+        const ride = await RideModel.findOne({
+          _id: payload.rideId,
+          driver: userId,
+          status: 'active',
+        })
+          .select('_id')
+          .lean()
+        if (!ride) return
+
+        const heading =
+          typeof payload.heading === 'number' && Number.isFinite(payload.heading)
+            ? payload.heading
+            : undefined
+
+        await DriverProfileModel.updateOne(
+          { user: userId },
+          {
+            $set: {
+              currentLocation: { type: 'Point', coordinates: [payload.lng, payload.lat] },
+            },
+          },
+        )
+
+        io?.to(rideRoom(payload.rideId)).emit('ride:location', {
+          rideId: payload.rideId,
+          lat: payload.lat,
+          lng: payload.lng,
+          heading,
+          updatedAt: Date.now(),
+        })
+      } catch {
+        // Ignore transient write failures.
+      }
+    })
   })
 
   return io

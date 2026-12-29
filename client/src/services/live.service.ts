@@ -12,6 +12,51 @@ const LAST_RETRY_MS = 60_000
 let socket: Socket | null = null
 let userId: string | undefined
 
+export interface LiveLocationUpdate {
+  rideId: string
+  lat: number
+  lng: number
+  heading?: number
+  updatedAt: number
+}
+
+/** Sends the driver's live GPS coordinates while a ride is active. */
+export function sendDriverLocation(payload: Omit<LiveLocationUpdate, 'updatedAt'>): void {
+  if (!socket?.connected) return
+  socket.emit('driver:location', payload)
+}
+
+/**
+ * Joins a ride's private tracking room (authorized on the server for confirmed passengers only)
+ * and invokes `onLocation` whenever the driver broadcasts coordinates.
+ */
+export function subscribeRideLocation(
+  rideId: string,
+  onLocation: (update: LiveLocationUpdate) => void,
+): () => void {
+  const activeSocket = socket
+  const handleLocation = (update: LiveLocationUpdate) => {
+    if (update.rideId === rideId) onLocation(update)
+  }
+  const join = () => {
+    activeSocket?.emit('ride:join', rideId)
+  }
+
+  if (activeSocket) {
+    activeSocket.on('ride:location', handleLocation)
+    activeSocket.on('connect', join)
+    if (activeSocket.connected) join()
+  }
+
+  return () => {
+    if (activeSocket) {
+      activeSocket.off('ride:location', handleLocation)
+      activeSocket.off('connect', join)
+      if (activeSocket.connected) activeSocket.emit('ride:leave', rideId)
+    }
+  }
+}
+
 function reloadLiveData(): void {
   for (const key of LIVE_KEYS) void queryClient.invalidateQueries({ queryKey: [key] })
 }

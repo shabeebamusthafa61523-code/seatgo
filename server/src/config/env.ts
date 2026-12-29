@@ -23,6 +23,8 @@ const envSchema = z
     CLOUDINARY_API_SECRET: z.string().trim().optional(),
     DOCUMENT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(365),
     DOCUMENT_URL_TTL_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
+    // Optional server-only PIN for the hidden 5-tap admin unlock endpoint. Never sent to the client.
+    SUPERADMIN_PIN: z.string().trim().min(4).max(32).optional(),
   })
   .transform((values) => ({
     ...values,

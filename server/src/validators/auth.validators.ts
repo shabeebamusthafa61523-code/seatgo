@@ -31,3 +31,8 @@ export const changePasswordSchema = z
     message: 'Choose a different password',
   })
 export type ChangePasswordInput = z.output<typeof changePasswordSchema>
+
+export const adminPinSchema = z.object({
+  pin: z.string().trim().min(4, 'Enter your admin PIN').max(32),
+})
+export type AdminPinInput = z.output<typeof adminPinSchema>
