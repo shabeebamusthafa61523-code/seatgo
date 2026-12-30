@@ -7,7 +7,7 @@ export function BottomNav({ role }: { role: Role }) {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
+      <ul className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col">
         {NAVIGATION[role].map(({ to, label, icon: Icon, Badge }, index) => (
           <li key={to}>
             <NavLink

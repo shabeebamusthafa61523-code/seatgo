@@ -127,14 +127,14 @@ export async function getRequest(driver: string, code: string) {
 
 /** Takes a job at the listed price. Of several drivers answering together, only one succeeds. */
 export async function acceptRequest(driver: string, code: string, vehicleId: string) {
-  const booking = await inTransaction(async (session) => {
+  const { booking, notifications } = await inTransaction(async (session) => {
     const booking = await findAnswerable(driver, code, session)
     if (booking.pricingMode !== 'fixed' || !booking.estimate) {
       throw new AppError(409, 'This customer is asking for quotes.')
     }
     const claim = await claimProviderAndVehicle(driver, vehicleId, booking, session)
     const { vehicleFare, loadingCharge, unloadingCharge, total } = booking.estimate
-    return moveBooking(
+    const moved = await moveBooking(
       booking,
       {
         to: ['confirmed', 'driver_assigned'],
@@ -154,7 +154,21 @@ export async function acceptRequest(driver: string, code: string, vehicleId: str
       },
       session,
     )
+    const saved = await saveNotifications(
+      [
+        {
+          user: moved.customer,
+          kind: 'goods',
+          title: 'Driver assigned for your goods',
+          body: `A driver accepted booking ${code}.`,
+          link: `/goods/bookings/${code}`,
+        },
+      ],
+      session,
+    )
+    return { booking: moved, notifications: saved }
   })
+  pushNotifications(notifications)
   return toJobView(booking)
 }
 
@@ -207,9 +221,22 @@ export async function submitQuote(driver: string, code: string, input: QuoteInpu
     } else {
       await touchBooking(booking._id, session)
     }
-    return created!
+    const saved = await saveNotifications(
+      [
+        {
+          user: booking.customer,
+          kind: 'goods',
+          title: 'New quote received',
+          body: `A driver quoted ₹${created!.total} for booking ${code}.`,
+          link: `/goods/bookings/${code}`,
+        },
+      ],
+      session,
+    )
+    return { quote: created!, notifications: saved }
   })
-  return toQuoteView(quote)
+  pushNotifications(quote.notifications)
+  return toQuoteView(quote.quote)
 }
 
 /** Makes a change to the quotes conflict with a selection or cancellation at the same moment. */
@@ -275,9 +302,32 @@ export async function setJobStatus(driver: string, code: string, input: JobStatu
       }
       changes.deliveryConfirmation = { method: hasCode ? 'code' : 'photo', at: new Date() }
     }
-    return moveBooking(booking, { to: [status], actor: 'driver', by: driver, changes }, session)
+    const moved = await moveBooking(booking, { to: [status], actor: 'driver', by: driver, changes }, session)
+    const statusTitles: Partial<Record<typeof status, [string, string]>> = {
+      driver_arrived: ['Driver arrived', `Your driver arrived for booking ${code}.`],
+      goods_picked_up: ['Goods picked up', `Your goods for booking ${code} have been picked up.`],
+      in_transit: ['Goods on the way', `Booking ${code} is in transit. Your delivery code is ready.`],
+      delivered: ['Goods delivered', `Booking ${code} is marked delivered. Please confirm receipt.`],
+    }
+    const copy = statusTitles[status]
+    const saved = copy
+      ? await saveNotifications(
+          [
+            {
+              user: moved.customer,
+              kind: 'goods',
+              title: copy[0],
+              body: copy[1],
+              link: `/goods/bookings/${code}`,
+            },
+          ],
+          session,
+        )
+      : []
+    return { booking: moved, notifications: saved }
   })
-  return toJobView(booking)
+  pushNotifications(booking.notifications)
+  return toJobView(booking.booking)
 }
 
 /** Each try is counted before it is checked, so trying many at once does not help. */

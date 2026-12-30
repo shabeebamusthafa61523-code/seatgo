@@ -7,6 +7,8 @@ export type UploadPurpose =
   | 'vehicle_registration'
   | 'insurance'
   | 'permit'
+  | 'goods_photo'
+  | 'delivery_proof'
 
 interface SignedUploadResponse {
   cloudName: string

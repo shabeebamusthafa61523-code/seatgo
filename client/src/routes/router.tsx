@@ -16,6 +16,9 @@ import { GoodsVehiclePage } from '@/pages/driver/goods/GoodsVehiclePage'
 import { PostRidePage } from '@/pages/driver/PostRidePage'
 import { VehiclePage } from '@/pages/driver/VehiclePage'
 import { ExplorePage } from '@/pages/ExplorePage'
+import { GoodsBookingPage } from '@/pages/goods/GoodsBookingPage'
+import { GoodsBookingsPage } from '@/pages/goods/GoodsBookingsPage'
+import { NewGoodsBookingPage } from '@/pages/goods/NewGoodsBookingPage'
 import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
 import { MyRidesPage } from '@/pages/MyRidesPage'
@@ -47,6 +50,9 @@ export const router = createBrowserRouter([
         element: <RequireRole role="passenger" />,
         children: [
           { path: 'bookings/:bookingId', element: <BookingPage /> },
+          { path: 'goods', element: <GoodsBookingsPage /> },
+          { path: 'goods/new', element: <NewGoodsBookingPage /> },
+          { path: 'goods/bookings/:bookingId', element: <GoodsBookingPage /> },
           { path: 'my-rides', element: <MyRidesPage /> },
           { path: 'notifications', element: <NotificationsPage /> },
           { path: 'profile', element: <ProfilePage /> },
@@ -102,6 +108,17 @@ export const router = createBrowserRouter([
           { path: 'bookings', lazy: adminPage('AdminBookingsPage') },
           { path: 'bookings/:bookingId', lazy: adminPage('AdminBookingPage') },
           { path: 'activity', lazy: adminPage('AdminActivityPage') },
+          { path: 'goods', lazy: adminPage('AdminGoodsPage') },
+          { path: 'goods/providers', lazy: adminPage('AdminGoodsProvidersPage') },
+          { path: 'goods/providers/:userId', lazy: adminPage('AdminGoodsProviderPage') },
+          { path: 'goods/vehicles', lazy: adminPage('AdminGoodsVehiclesPage') },
+          { path: 'goods/bookings', lazy: adminPage('AdminGoodsBookingsPage') },
+          { path: 'goods/bookings/:bookingId', lazy: adminPage('AdminGoodsBookingPage') },
+          { path: 'goods/categories', lazy: adminPage('AdminGoodsCategoriesPage') },
+          { path: 'goods/categories/new', lazy: adminPage('AdminGoodsCategoryPage') },
+          { path: 'goods/categories/:categoryKey', lazy: adminPage('AdminGoodsCategoryPage') },
+          { path: 'goods/complaints', lazy: adminPage('AdminGoodsComplaintsPage') },
+          { path: 'goods/activity', lazy: adminPage('AdminGoodsActivityPage') },
           { path: 'notifications', element: <NotificationsPage /> },
           { path: '*', element: <NotFoundPage homePath="/admin" /> },
         ],

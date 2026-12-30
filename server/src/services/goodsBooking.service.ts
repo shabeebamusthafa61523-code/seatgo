@@ -32,6 +32,7 @@ import {
   hasAvailableDriver,
 } from './goodsProvider.service.js'
 import { cancelGoods, moveBooking } from './goodsStatus.js'
+import { notify, pushNotifications, saveNotifications } from './notification.service.js'
 import { getUser } from './profile.service.js'
 
 // No I, O, 0 or 1, which are easily misread.
@@ -121,6 +122,38 @@ export async function createGoodsBooking(customer: string, input: CreateGoodsBoo
     status,
     statusHistory: [{ status, at: now, by: customer, actor: 'customer' }],
   })
+  // Alert eligible available drivers in the pickup area.
+  const vehicleDrivers = await GoodsVehicleModel.distinct('driver', {
+    category: category.key,
+    status: 'approved',
+    maxLoadKg: { $gte: goods.weightKg },
+    driver: { $ne: customer },
+  })
+  const pickupLoc = toLocation(input.pickup)
+  const nearby = await GoodsProviderProfileModel.find({
+    user: { $in: vehicleDrivers },
+    isAvailable: true,
+    verificationStatus: 'verified',
+    isSuspended: false,
+    $or: [
+      { operatingDistricts: pickupLoc.district },
+      ...(pickupLoc.place ? [{ operatingPlaces: pickupLoc.place }] : []),
+    ],
+  }).select('user')
+  if (nearby.length > 0) {
+    const eligible = await findEligibleProviders(nearby.map(({ user }) => user))
+    if (eligible.size > 0) {
+      await notify(
+        [...eligible.values()].map(({ user: driverId }) => ({
+          user: driverId,
+          kind: 'goods' as const,
+          title: pricingMode === 'fixed' ? 'New goods request' : 'New quote request',
+          body: `${category.name}, ${goods.weightKg} kg from ${pickupLoc.locality}.`,
+          link: '/driver/goods',
+        })),
+      )
+    }
+  }
   return toCustomerBooking(booking)
 }
 
@@ -156,9 +189,27 @@ export async function getCustomerFileUrl(customer: string, code: string, fileId:
 }
 
 export async function cancelGoodsBooking(customer: string, code: string, reason?: string) {
-  const booking = await inTransaction(async (session) =>
-    cancelGoods(await findGoodsBooking({ code, customer }, session), 'customer', customer, reason, session),
-  )
+  const { booking, notifications } = await inTransaction(async (session) => {
+    const existing = await findGoodsBooking({ code, customer }, session)
+    const assignedDriver = existing.driver
+    const cancelled = await cancelGoods(existing, 'customer', customer, reason, session)
+    const saved = assignedDriver
+      ? await saveNotifications(
+          [
+            {
+              user: assignedDriver,
+              kind: 'goods',
+              title: 'Goods booking cancelled',
+              body: `The customer cancelled booking ${code}.`,
+              link: '/driver/goods',
+            },
+          ],
+          session,
+        )
+      : []
+    return { booking: cancelled, notifications: saved }
+  })
+  pushNotifications(notifications)
   return toCustomerBooking(booking)
 }
 
@@ -189,9 +240,30 @@ export async function completeGoods(
 }
 
 export async function confirmReceipt(customer: string, code: string) {
-  const booking = await inTransaction(async (session) =>
-    completeGoods(await findGoodsBooking({ code, customer }, session), 'customer', customer, session),
-  )
+  const { booking, notifications } = await inTransaction(async (session) => {
+    const completed = await completeGoods(
+      await findGoodsBooking({ code, customer }, session),
+      'customer',
+      customer,
+      session,
+    )
+    const saved = completed.driver
+      ? await saveNotifications(
+          [
+            {
+              user: completed.driver,
+              kind: 'goods',
+              title: 'Delivery confirmed',
+              body: `The customer confirmed receipt for booking ${code}.`,
+              link: '/driver/goods',
+            },
+          ],
+          session,
+        )
+      : []
+    return { booking: completed, notifications: saved }
+  })
+  pushNotifications(notifications)
   return toCustomerBooking(booking)
 }
 
@@ -275,14 +347,40 @@ export async function selectQuote(customer: string, code: string, quoteId: strin
     )
     quote.status = 'selected'
     await quote.save({ session })
+    const others = await GoodsQuoteModel.find({
+      booking: booking._id,
+      status: 'active',
+    })
+      .select('driver')
+      .session(session)
     await GoodsQuoteModel.updateMany(
       { booking: booking._id, status: 'active' },
       { status: 'not_selected' },
       { session },
     )
-    return confirmed
+    const saved = await saveNotifications(
+      [
+        {
+          user: quote.driver,
+          kind: 'goods',
+          title: 'Your quote was selected',
+          body: `You are assigned to booking ${code}.`,
+          link: '/driver/goods',
+        },
+        ...others.map((other) => ({
+          user: other.driver,
+          kind: 'goods' as const,
+          title: 'Another quote was chosen',
+          body: `Booking ${code} was assigned to another driver.`,
+          link: '/driver/goods',
+        })),
+      ],
+      session,
+    )
+    return { booking: confirmed, notifications: saved }
   })
-  return toCustomerBooking(booking)
+  pushNotifications(booking.notifications)
+  return toCustomerBooking(booking.booking)
 }
 
 /* Complaints */

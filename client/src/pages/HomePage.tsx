@@ -1,4 +1,4 @@
-import { Bell, CarTaxiFront, ChevronRight, History } from 'lucide-react'
+import { Bell, CarTaxiFront, ChevronRight, History, Truck } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { KeralaScene } from '@/components/brand/KeralaScene'
 import { Logo } from '@/components/brand/Logo'
@@ -28,6 +28,7 @@ export function HomePage() {
     <>
       <Hero />
       <div className="mx-auto mt-8 grid max-w-6xl gap-8 px-4 sm:px-6 lg:mt-12 lg:grid-cols-2 lg:gap-x-10">
+        <GoodsLink />
         <RecentSearches />
         <NearbyTaxis from={from ?? 'perinthalmanna'} />
         <PopularRoutes />
@@ -83,6 +84,24 @@ function Hero() {
         </div>
       </div>
     </div>
+  )
+}
+
+function GoodsLink() {
+  return (
+    <Link
+      to="/goods"
+      className="flex min-h-18 items-center gap-4 rounded-card bg-white p-4 shadow-card transition hover:shadow-raised lg:col-span-2"
+    >
+      <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-ink">
+        <Truck className="size-6" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold">Send goods</span>
+        <span className="block text-sm text-muted">Book a goods vehicle and driver</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+    </Link>
   )
 }
 

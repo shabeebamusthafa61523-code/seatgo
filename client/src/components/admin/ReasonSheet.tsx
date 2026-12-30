@@ -8,18 +8,26 @@ interface ReasonSheetProps {
   title: string
   body: string
   confirmLabel: string
+  variant?: 'primary' | 'danger'
+  label?: string
+  maxLength?: number
+  isOptional?: boolean
   loading: boolean
   error: Error | null
   onConfirm: (reason: string) => void
   onClose: () => void
 }
 
-/** Asks for the reason before an action that affects someone else. */
+/** Asks for the reason before an action that affects someone else. An optional one may be empty. */
 export function ReasonSheet({
   open,
   title,
   body,
   confirmLabel,
+  variant = 'danger',
+  label = 'Reason',
+  maxLength = 300,
+  isOptional = false,
   loading,
   error,
   onConfirm,
@@ -37,15 +45,15 @@ export function ReasonSheet({
       <form onSubmit={submit}>
         <p className="mb-4 text-muted">{body}</p>
         <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
-          Reason
+          {label}
         </label>
         <textarea
           id={id}
           name="reason"
           rows={3}
-          required
+          required={!isOptional}
           minLength={3}
-          maxLength={300}
+          maxLength={maxLength}
           className="w-full rounded-xl border border-line bg-canvas px-4 py-3 text-base outline-none focus:border-primary"
         />
         <FieldMessage error={error?.message} />
@@ -53,7 +61,7 @@ export function ReasonSheet({
           <Button variant="secondary" onClick={onClose}>
             Go back
           </Button>
-          <Button type="submit" variant="danger" loading={loading}>
+          <Button type="submit" variant={variant} loading={loading}>
             {confirmLabel}
           </Button>
         </div>

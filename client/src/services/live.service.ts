@@ -5,7 +5,7 @@ import { refreshSession } from '@/services/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 
 /** Everything another person's action can change. Only what is on screen is loaded again. */
-const LIVE_KEYS = ['notifications', 'bookings', 'rides', 'driver', 'admin']
+const LIVE_KEYS = ['notifications', 'bookings', 'rides', 'goods', 'driver', 'admin']
 const FIRST_RETRY_MS = 2000
 const LAST_RETRY_MS = 60_000
 

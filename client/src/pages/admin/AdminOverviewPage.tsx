@@ -1,5 +1,6 @@
 import { ChevronRight, ScrollText } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { StatGrid, type Stat } from '@/components/admin/StatGrid'
 import { SignOutButton } from '@/components/auth/SignOutButton'
 import { NotificationsLink } from '@/components/NotificationsLink'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -9,8 +10,6 @@ import { ErrorState } from '@/components/ui/StateMessage'
 import { useAdminStats } from '@/hooks/useAdmin'
 import { PageContainer } from '@/layouts/PageContainer'
 import type { AdminStats } from '@/types/admin'
-
-type Stat = [label: string, value: number, to: string]
 
 const getSections = ({ users, verifications, rides, bookings }: AdminStats) =>
   [
@@ -68,23 +67,7 @@ export function AdminOverviewPage() {
         <div className="space-y-6">
           {getSections(data).map(({ title, stats }) => (
             <Section key={title} title={title}>
-              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                {stats.map(([label, value, to]) => (
-                  <div
-                    key={label}
-                    className="relative flex flex-col-reverse justify-end rounded-card bg-white p-4 shadow-card transition hover:shadow-raised"
-                  >
-                    <dt className="text-sm text-muted">
-                      <Link to={to} className="after:absolute after:inset-0">
-                        {label}
-                      </Link>
-                    </dt>
-                    <dd className="text-2xl font-extrabold tracking-tight">
-                      {value.toLocaleString('en-IN')}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              <StatGrid stats={stats} />
             </Section>
           ))}
         </div>

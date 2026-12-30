@@ -8,6 +8,7 @@ interface Call {
   method: string
   url: string
   body: unknown
+  params?: unknown
 }
 type Answer = { status?: number; data?: unknown } | ((body: unknown) => { status?: number; data?: unknown })
 
@@ -21,7 +22,7 @@ export function answerApi(answers: Record<string, Answer>): Call[] {
     const method = (config.method ?? 'get').toUpperCase()
     const url = config.url ?? ''
     const body: unknown = typeof config.data === 'string' ? JSON.parse(config.data) : undefined
-    calls.push({ method, url, body })
+    calls.push({ method, url, body, params: config.params as unknown })
     const answer = answers[`${method} ${url}`]
     const { status = 200, data } = (typeof answer === 'function' ? answer(body) : answer) ?? {
       status: 500,

@@ -22,6 +22,7 @@ import type {
 import { assertOwnFiles } from './file.service.js'
 import { assertLoad, findActiveCategory } from './goodsPricing.service.js'
 import { JOB_STATUSES } from './goodsStatus.js'
+import { notify } from './notification.service.js'
 import { getDriver } from './profile.service.js'
 import { toDocumentView } from './verification.service.js'
 
@@ -108,6 +109,16 @@ export async function requestVerification(driver: string) {
   }
   profile.set({ verificationStatus: 'pending', verificationNote: undefined })
   await profile.save()
+  const admins = await UserModel.find({ roles: 'admin', status: 'active' }).select('_id')
+  await notify(
+    admins.map(({ _id }) => ({
+      user: _id,
+      kind: 'goods' as const,
+      title: 'Goods provider waiting for verification',
+      body: `${view.name} sent their goods transport documents.`,
+      link: `/admin/goods/providers/${driver}`,
+    })),
+  )
   return getProvider(driver)
 }
 

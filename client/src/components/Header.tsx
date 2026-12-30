@@ -23,7 +23,7 @@ export function Header({ role }: { role: Role }) {
                 <NavLink
                   to={to}
                   end={index === 0}
-                  className="flex min-h-11 items-center rounded-xl px-3.5 text-sm font-semibold text-muted transition hover:bg-mint aria-[current=page]:bg-mint aria-[current=page]:text-primary-dark"
+                  className={`flex min-h-11 items-center rounded-xl text-sm font-semibold text-muted transition hover:bg-mint aria-[current=page]:bg-mint aria-[current=page]:text-primary-dark ${items.length > 5 ? 'px-2 lg:px-3.5' : 'px-3.5'}`}
                 >
                   <span className="relative">
                     {label}

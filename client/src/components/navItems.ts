@@ -7,6 +7,7 @@ import {
   IndianRupee,
   LayoutDashboard,
   Ticket,
+  Truck,
   UserRound,
   UsersRound,
   type LucideIcon,
@@ -46,5 +47,6 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { to: '/admin/users', label: 'Users', icon: UsersRound },
     { to: '/admin/rides', label: 'Rides', icon: CarFront },
     { to: '/admin/bookings', label: 'Bookings', icon: Ticket },
+    { to: '/admin/goods', label: 'Goods', icon: Truck },
   ],
 }

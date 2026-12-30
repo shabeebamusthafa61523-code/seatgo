@@ -1,11 +1,18 @@
 import { getPlace } from '@/data/places'
 import { today } from '@/lib/date'
+import { formatRupees } from '@/lib/format'
 import type { DrivingLicence } from '@/types/driver'
 import type {
+  ComplaintCategory,
   District,
+  GoodsArea,
+  GoodsBooking,
   GoodsDocument,
   GoodsDocumentKind,
+  GoodsPrice,
   GoodsProvider,
+  GoodsStatus,
+  GoodsType,
   GoodsVehicle,
   OperatingAreas,
 } from '@/types/goods'
@@ -94,3 +101,101 @@ export function getGoodsSteps(
 
 export const isInsuranceOver = ({ status, insuredUntil }: GoodsVehicle) =>
   status === 'approved' && (!insuredUntil || insuredUntil < today())
+
+export const GOODS_STATUS_LABELS: Record<GoodsStatus, string> = {
+  requested: 'Waiting for a driver',
+  quotation_pending: 'Waiting for quotes',
+  quotation_received: 'Quotes received',
+  confirmed: 'Confirmed',
+  driver_assigned: 'Driver assigned',
+  driver_arrived: 'Driver at pickup',
+  goods_picked_up: 'Goods picked up',
+  in_transit: 'On the way',
+  delivered: 'Delivered',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+}
+
+/** IDs match server/src/data/goods.ts. */
+export const GOODS_TYPE_LABELS: Record<GoodsType, string> = {
+  furniture: 'Furniture',
+  household_items: 'Household items',
+  electronics: 'Electronics',
+  business_goods: 'Business goods',
+  construction_materials: 'Construction materials',
+  agricultural_products: 'Agricultural products',
+  parcels: 'Parcels',
+  other: 'Other goods',
+}
+
+export const COMPLAINT_LABELS: Record<ComplaintCategory, string> = {
+  safety: 'Safety',
+  behaviour: 'Behaviour',
+  vehicle: 'Vehicle',
+  fare: 'Price',
+  goods_damage: 'Damaged goods',
+  delivery: 'Delivery',
+  other: 'Something else',
+}
+
+export const getAreaName = ({ place, locality }: GoodsArea) =>
+  place ? getPlace(place).name : locality
+
+export const getDistrictName = (district: District | undefined) =>
+  DISTRICTS.find(({ id }) => id === district)?.name
+
+/** Never shows an estimate as if it were agreed. */
+export function describePrice(price: GoodsPrice): string {
+  if (price.kind === 'confirmed') return formatRupees(price.total)
+  if (price.kind === 'estimated') return `About ${formatRupees(price.total)}`
+  return 'Price by quote'
+}
+
+/** Pickups are planned in Indian time, wherever the person looking at them is. */
+export const formatDateTime = (timestamp: number) =>
+  new Date(timestamp).toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+
+/** Customers can stop a booking until the goods are on the vehicle. */
+const CAN_CANCEL: GoodsStatus[] = [
+  'requested',
+  'quotation_pending',
+  'quotation_received',
+  'confirmed',
+  'driver_assigned',
+  'driver_arrived',
+]
+export const canCancelGoods = ({ status }: GoodsBooking) => CAN_CANCEL.includes(status)
+
+export const isFinished = (status: GoodsStatus) => status === 'completed' || status === 'cancelled'
+
+export function describeGoods({
+  goods,
+  loadingAssistance,
+  unloadingAssistance,
+}: Pick<GoodsBooking, 'goods' | 'loadingAssistance' | 'unloadingAssistance'>): [string, string][] {
+  const { type, weightKg, itemCount, dimensions } = goods
+  const items: [string, string][] = [
+    ['Type', GOODS_TYPE_LABELS[type]],
+    ['Weight', formatLoad(weightKg)],
+    ['Items', itemCount.toLocaleString('en-IN')],
+  ]
+  if (dimensions) {
+    const { lengthCm, widthCm, heightCm } = dimensions
+    items.push(['Size', `${lengthCm} × ${widthCm} × ${heightCm} cm`])
+  }
+  items.push(
+    ['Loading help', loadingAssistance ? 'Asked for' : 'Not needed'],
+    ['Unloading help', unloadingAssistance ? 'Asked for' : 'Not needed'],
+  )
+  return items
+}
+
+export const describePickupTime = ({ timing, pickupAt }: Pick<GoodsBooking, 'timing' | 'pickupAt'>) =>
+  timing === 'immediate' ? 'As soon as possible' : formatDateTime(pickupAt)

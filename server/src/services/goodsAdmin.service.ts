@@ -40,6 +40,7 @@ import {
   toGoodsVehicleViews,
 } from './goodsProvider.service.js'
 import { cancelGoods, JOB_STATUSES, moveBooking, OPEN_STATUSES } from './goodsStatus.js'
+import { pushNotifications, saveNotifications } from './notification.service.js'
 
 const contains = (text: string) => ({
   $regex: text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
@@ -246,7 +247,20 @@ export async function reviewProvider(adminId: string, driver: string, input: Rev
       },
       session,
     )
-  })
+    const isVerified = input.status === 'verified'
+    return saveNotifications(
+      [
+        {
+          user: profile.user,
+          kind: 'goods',
+          title: isVerified ? 'Goods transport verified' : 'Goods verification not approved',
+          body: isVerified ? 'You can now accept goods transport jobs.' : input.reason,
+          link: '/driver/goods',
+        },
+      ],
+      session,
+    )
+  }).then(pushNotifications)
   return getProviderForReview(driver)
 }
 
@@ -272,6 +286,20 @@ export async function suspendProvider(
       },
       session,
     )
+    return saveNotifications(
+      [
+        {
+          user: profile.user,
+          kind: 'goods',
+          title: isSuspended ? 'Goods transport suspended' : 'Goods transport reactivated',
+          body: isSuspended ? reason : 'You can accept new goods transport jobs again.',
+          link: '/driver/goods',
+        },
+      ],
+      session,
+    )
+  }).then((saved) => {
+    if (saved) pushNotifications(saved)
   })
   return getProviderForReview(driver)
 }
@@ -351,9 +379,25 @@ export async function reviewGoodsVehicle(adminId: string, id: string, input: Rev
       },
       session,
     )
-    return vehicle
+    const isApproved = input.status === 'approved'
+    const saved = await saveNotifications(
+      [
+        {
+          user: vehicle.driver,
+          kind: 'goods',
+          title: isApproved ? 'Goods vehicle approved' : 'Goods vehicle not approved',
+          body: isApproved
+            ? `${vehicle.registration} is ready for goods jobs.`
+            : `${vehicle.registration}: ${input.reason}`,
+          link: `/driver/goods/vehicles/${vehicle.id}`,
+        },
+      ],
+      session,
+    )
+    return { vehicle, notifications: saved }
   })
-  const [view] = await toGoodsVehicleViews([vehicle])
+  pushNotifications(vehicle.notifications)
+  const [view] = await toGoodsVehicleViews([vehicle.vehicle])
   return view!
 }
 
