@@ -1,5 +1,22 @@
 import { Schema, model, type Types } from 'mongoose'
 
+/** Listed on their own, at /admin/goods/audit. */
+export const GOODS_AUDIT_ACTIONS = [
+  'goods_provider.verified',
+  'goods_provider.rejected',
+  'goods_provider.suspended',
+  'goods_provider.reactivated',
+  'goods_vehicle.approved',
+  'goods_vehicle.rejected',
+  'goods_category.created',
+  'goods_category.updated',
+  'goods_booking.cancelled',
+  'goods_booking.delivered',
+  'goods_booking.completed',
+  'goods_file.accessed',
+  'goods_complaint.updated',
+] as const
+
 export const AUDIT_ACTIONS = [
   'driver.verified',
   'driver.rejected',
@@ -10,6 +27,7 @@ export const AUDIT_ACTIONS = [
   'user.suspended',
   'user.reactivated',
   'ride.cancelled',
+  ...GOODS_AUDIT_ACTIONS,
 ] as const
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
@@ -17,7 +35,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 export interface AuditLog {
   admin: Types.ObjectId
   action: AuditAction
-  /** ID of the user or ride the action was about. */
+  /** ID of the user, ride or goods record the action was about. */
   target: Types.ObjectId
   /** Who or what that was at the time. Holds no contact details. */
   summary: string

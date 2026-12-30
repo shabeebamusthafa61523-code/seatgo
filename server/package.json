@@ -15,6 +15,7 @@
     "lint": "eslint .",
     "test": "tsx src/tests/run.ts",
     "create-admin": "tsx src/scripts/createAdmin.ts",
+    "add-goods-categories": "tsx src/scripts/addGoodsCategories.ts",
     "migrate:optional-email": "tsx src/scripts/migrateOptionalEmail.ts"
   },
   "dependencies": {

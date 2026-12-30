@@ -1,5 +1,5 @@
 import type { ClientSession, Types } from 'mongoose'
-import { AuditLogModel, type AuditAction } from '../models/AuditLog.js'
+import { AuditLogModel, GOODS_AUDIT_ACTIONS, type AuditAction } from '../models/AuditLog.js'
 import { UserModel } from '../models/User.js'
 import type { PageQuery } from '../validators/common.js'
 
@@ -16,13 +16,17 @@ export async function recordAudit(entry: AuditEntry, session: ClientSession): Pr
   await AuditLogModel.create([entry], { session })
 }
 
-export async function listAudit({ page, limit }: PageQuery) {
+/** Goods transport has its own list. The admin activity page only knows the other actions. */
+export async function listAudit({ page, limit }: PageQuery, scope: 'rides' | 'goods' = 'rides') {
+  const filter = {
+    action: scope === 'goods' ? { $in: GOODS_AUDIT_ACTIONS } : { $nin: GOODS_AUDIT_ACTIONS },
+  }
   const [entries, total] = await Promise.all([
-    AuditLogModel.find()
+    AuditLogModel.find(filter)
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit),
-    AuditLogModel.countDocuments(),
+    AuditLogModel.countDocuments(filter),
   ])
   const admins = await UserModel.find({ _id: { $in: entries.map(({ admin }) => admin) } }).select(
     'name',

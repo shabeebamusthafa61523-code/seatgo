@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { env } from '../config/env.js'
 import { AuditLogModel } from '../models/AuditLog.js'
 import { DriverDocumentModel } from '../models/DriverDocument.js'
+import { GoodsBookingModel } from '../models/GoodsBooking.js'
+import { GoodsVehicleModel } from '../models/GoodsVehicle.js'
 import {
+  PHOTO_PURPOSES,
   PRIVATE_PURPOSES,
   StoredFileModel,
   type FilePurpose,
@@ -26,7 +29,7 @@ function folderFor(ownerId: string, purpose: FilePurpose): string {
 }
 
 function maxBytesFor(purpose: FilePurpose): number {
-  return isPrivatePurpose(purpose) ? MAX_DOCUMENT_BYTES : MAX_PHOTO_BYTES
+  return PHOTO_PURPOSES.has(purpose) ? MAX_PHOTO_BYTES : MAX_DOCUMENT_BYTES
 }
 
 function resourceTypeForMime(mimeType: string): 'image' | 'raw' {
@@ -76,9 +79,9 @@ export async function signUpload(ownerId: string, input: SignUploadInput) {
     purpose: input.purpose,
     visibility: isPrivate ? 'private' : 'public',
     maxBytes: maxBytesFor(input.purpose),
-    allowedMimeTypes: isPrivate
-      ? ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
-      : ['image/jpeg', 'image/png', 'image/webp'],
+    allowedMimeTypes: PHOTO_PURPOSES.has(input.purpose)
+      ? ['image/jpeg', 'image/png', 'image/webp']
+      : ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
   }
 }
 
@@ -128,7 +131,7 @@ export async function finalizeUpload(ownerId: string, input: FinalizeUploadInput
   const head = await cloudinaryService.fetchLeadingBytes(inspectUrl, 32)
   const detected = detectFileSignature(head)
 
-  const isPhoto = !isPrivate
+  const isPhoto = PHOTO_PURPOSES.has(input.purpose)
   if (
     !detected ||
     (isPhoto && detected.resourceType !== 'image') ||
@@ -210,9 +213,44 @@ export async function deleteOwnFile(ownerId: string, fileId: string) {
     )
   }
 
+  const isUsedForGoods =
+    (await GoodsBookingModel.exists({
+      $or: [{ 'goods.photos': file._id }, { 'proof.photos': file._id }],
+    })) ?? (await GoodsVehicleModel.exists({ photos: file._id }))
+  if (isUsedForGoods) {
+    throw new AppError(409, 'This photo is part of a goods booking or vehicle and cannot be deleted')
+  }
+
   await cloudinaryService.destroyAsset(file.publicId, file.resourceType, file.deliveryType)
   file.set({ status: 'deleted', deletedAt: new Date() })
   await file.save()
+}
+
+/** A temporary link to a private photo. The caller decides who may have it. */
+export async function getPrivateFileUrl(fileId: string) {
+  const file = await StoredFileModel.findOne({
+    _id: fileId,
+    status: 'active',
+    visibility: 'private',
+  })
+  if (!file) throw new AppError(404, 'File not found')
+  const signed = cloudinaryService.createSignedDownloadUrl({
+    publicId: file.publicId,
+    resourceType: file.resourceType,
+    format: file.format,
+  })
+  return { ...signed, mimeType: file.mimeType }
+}
+
+/** Checks that uploads exist, belong to this person and were made for this use. */
+export async function assertOwnFiles(owner: string, ids: string[], purpose: FilePurpose) {
+  const count = await StoredFileModel.countDocuments({
+    _id: { $in: ids },
+    owner,
+    purpose,
+    status: 'active',
+  })
+  if (count !== ids.length) throw new AppError(404, 'Uploaded photo not found. Add it again.')
 }
 
 export async function getDriverDocumentDownloadUrl(driverId: string, documentId: string) {

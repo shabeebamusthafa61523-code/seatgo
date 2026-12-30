@@ -3,6 +3,7 @@ import { adminRouter } from './admin.routes.js'
 import { authRouter } from './auth.routes.js'
 import { bookingRouter } from './booking.routes.js'
 import { driverRouter } from './driver.routes.js'
+import { goodsAdminRouter, goodsDriverRouter, goodsRouter } from './goods.routes.js'
 import { healthRouter } from './health.routes.js'
 import { notificationRouter } from './notification.routes.js'
 import { publicDriverRouter, rideRouter } from './ride.routes.js'
@@ -14,6 +15,10 @@ export const apiRouter = Router()
 apiRouter.use('/health', healthRouter)
 apiRouter.use('/auth', authRouter)
 apiRouter.use('/users', userRouter)
+apiRouter.use('/goods', goodsRouter)
+// Before the general routers, which would otherwise check the account a second time.
+apiRouter.use('/driver/goods', goodsDriverRouter)
+apiRouter.use('/admin/goods', goodsAdminRouter)
 apiRouter.use('/driver', driverRouter)
 apiRouter.use('/drivers', publicDriverRouter)
 apiRouter.use('/rides', rideRouter)

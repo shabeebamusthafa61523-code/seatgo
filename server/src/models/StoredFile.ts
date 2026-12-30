@@ -6,6 +6,9 @@ export const FILE_PURPOSES = [
   'driving_licence',
   'vehicle_registration',
   'insurance',
+  'permit',
+  'goods_photo',
+  'delivery_proof',
 ] as const
 export type FilePurpose = (typeof FILE_PURPOSES)[number]
 
@@ -13,6 +16,17 @@ export const PRIVATE_PURPOSES: ReadonlySet<FilePurpose> = new Set([
   'driving_licence',
   'vehicle_registration',
   'insurance',
+  'permit',
+  'goods_photo',
+  'delivery_proof',
+])
+
+/** Images only, with the smaller size limit. Separate from who may see them. */
+export const PHOTO_PURPOSES: ReadonlySet<FilePurpose> = new Set([
+  'profile_photo',
+  'vehicle_photo',
+  'goods_photo',
+  'delivery_proof',
 ])
 
 export const FILE_STATUSES = ['active', 'deleted'] as const

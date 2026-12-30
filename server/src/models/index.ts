@@ -3,6 +3,11 @@ import { BookingModel } from './Booking.js'
 import { ComplaintModel } from './Complaint.js'
 import { DriverDocumentModel } from './DriverDocument.js'
 import { DriverProfileModel } from './DriverProfile.js'
+import { GoodsBookingModel } from './GoodsBooking.js'
+import { GoodsProviderProfileModel } from './GoodsProviderProfile.js'
+import { GoodsQuoteModel } from './GoodsQuote.js'
+import { GoodsVehicleModel } from './GoodsVehicle.js'
+import { GoodsVehicleCategoryModel } from './GoodsVehicleCategory.js'
 import { NotificationModel } from './Notification.js'
 import { PassengerProfileModel } from './PassengerProfile.js'
 import { PaymentModel } from './Payment.js'
@@ -29,4 +34,9 @@ export const models: { init: () => Promise<unknown> }[] = [
   NotificationModel,
   ComplaintModel,
   AuditLogModel,
+  GoodsVehicleCategoryModel,
+  GoodsProviderProfileModel,
+  GoodsVehicleModel,
+  GoodsBookingModel,
+  GoodsQuoteModel,
 ]
