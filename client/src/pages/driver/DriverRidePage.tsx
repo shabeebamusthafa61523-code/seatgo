@@ -21,6 +21,7 @@ import { LUGGAGE_LABELS, canStart } from '@/lib/driverRide'
 import { formatRupees, pluralize } from '@/lib/format'
 import type { RideAction } from '@/services/driver.service'
 import { useUiStore } from '@/stores/ui.store'
+import { useLiveLocationStore } from '@/stores/liveLocation.store'
 import type { BookingRequest, DriverRide, RequestStatus } from '@/types/driver'
 
 const REQUEST_ORDER: RequestStatus[] = ['pending', 'accepted', 'rejected', 'closed']
@@ -178,6 +179,10 @@ function RideActions({ ride }: { ride: DriverRide }) {
   async function confirm() {
     try {
       await mutateAsync({ id: ride.id, action })
+      if (action === 'complete' || action === 'cancel') {
+        const { activeRideId, stopSharing } = useLiveLocationStore.getState()
+        if (activeRideId === ride.id) stopSharing()
+      }
       setIsOpen(false)
       showToast(copy.done)
     } catch {

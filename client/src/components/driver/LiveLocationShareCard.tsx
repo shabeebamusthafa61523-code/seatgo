@@ -1,53 +1,23 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { LocateFixed } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet'
-import { sendDriverLocation } from '@/services/live.service'
+import { useLiveLocationStore } from '@/stores/liveLocation.store'
 
-const SEND_INTERVAL_MS = 5000
-
-/** Asks permission via a popup when a ride is active, then shares live GPS with confirmed passengers. */
+/** Asks permission via a popup when a ride is active, then shares live GPS across /driver/* pages. */
 export function LiveLocationShareCard({ rideId }: { rideId: string }) {
   const hasGps = typeof navigator !== 'undefined' && 'geolocation' in navigator
-  const [sharing, setSharing] = useState(false)
-  const [promptOpen, setPromptOpen] = useState(hasGps)
-  const [lastSentAt, setLastSentAt] = useState<number>()
-  const [error, setError] = useState<string | undefined>(
-    hasGps ? undefined : 'GPS is not supported on this device or browser.',
-  )
-  const lastEmitRef = useRef(0)
+  const activeRideId = useLiveLocationStore((state) => state.activeRideId)
+  const isSharingStore = useLiveLocationStore((state) => state.sharing)
+  const lastSentAt = useLiveLocationStore((state) => state.lastSentAt)
+  const error = useLiveLocationStore((state) => state.error)
+  const startSharing = useLiveLocationStore((state) => state.startSharing)
+  const stopSharing = useLiveLocationStore((state) => state.stopSharing)
 
-  useEffect(() => {
-    if (!sharing || !hasGps) return
-
-    const watchId = navigator.geolocation.watchPosition(
-      ({ coords }) => {
-        setError(undefined)
-        const now = Date.now()
-        if (now - lastEmitRef.current < SEND_INTERVAL_MS) return
-        lastEmitRef.current = now
-        sendDriverLocation({
-          rideId,
-          lat: coords.latitude,
-          lng: coords.longitude,
-          heading: coords.heading ?? undefined,
-        })
-        setLastSentAt(now)
-      },
-      (geoError) => {
-        if (geoError.code === geoError.PERMISSION_DENIED) {
-          setError('Location permission denied. Turn on GPS and allow location access to share with passengers.')
-        } else {
-          setError('Waiting for GPS signal. Check that location is turned on.')
-        }
-      },
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15_000 },
-    )
-
-    return () => navigator.geolocation.clearWatch(watchId)
-  }, [hasGps, rideId, sharing])
+  const sharing = isSharingStore && activeRideId === rideId
+  const [promptOpen, setPromptOpen] = useState(hasGps && !sharing)
 
   return (
     <>
@@ -65,20 +35,20 @@ export function LiveLocationShareCard({ rideId }: { rideId: string }) {
             <p className="text-muted">
               {sharing
                 ? lastSentAt
-                  ? 'Confirmed passengers can see your live taxi location on the booking page.'
+                  ? 'Confirmed passengers can see your live taxi location even while you browse other pages.'
                   : 'Getting your GPS position to share with confirmed passengers…'
                 : 'Live location sharing is paused. Turn it on so confirmed passengers can track your arrival.'}
             </p>
-            {error && (
+            {(error ?? (!hasGps ? 'GPS is not supported on this device or browser.' : undefined)) && (
               <p role="alert" className="rounded-xl bg-accent-soft px-3 py-2 text-xs font-semibold text-accent-ink">
-                {error}
+                {error ?? 'GPS is not supported on this device or browser.'}
               </p>
             )}
             <Button
               type="button"
               variant="secondary"
               disabled={!hasGps}
-              onClick={() => setSharing((prev) => !prev)}
+              onClick={() => (sharing ? stopSharing() : startSharing(rideId))}
               className="w-full"
             >
               {sharing ? 'Pause sharing' : 'Share live location'}
@@ -90,14 +60,14 @@ export function LiveLocationShareCard({ rideId }: { rideId: string }) {
       <ConfirmSheet
         open={promptOpen}
         title="Share your live location?"
-        body="Let confirmed passengers see your taxi’s live location on the map while this journey is active. Sharing stops automatically when the ride ends."
+        body="Let confirmed passengers see your taxi’s live location on the map while this journey is active. Sharing continues as you switch pages and stops when the ride ends."
         confirmLabel="Turn on GPS & share"
         dismissLabel="Not now"
         loading={false}
         error={null}
         onConfirm={() => {
           setPromptOpen(false)
-          setSharing(true)
+          startSharing(rideId)
         }}
         onClose={() => setPromptOpen(false)}
       />

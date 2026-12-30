@@ -8,6 +8,7 @@ import { formatDateTime } from '../utils/time.js'
 import { inTransaction } from '../utils/transaction.js'
 import type { CreateBookingInput } from '../validators/booking.validators.js'
 import { pushNotifications, saveNotifications } from './notification.service.js'
+import { evictUserFromRide } from '../sockets/index.js'
 import { getUser } from './profile.service.js'
 import { isDriverAvailable } from './ride.service.js'
 import { describeRoute, toBookingRequests, toPassengerBookings } from './ride.views.js'
@@ -164,6 +165,7 @@ export async function cancelBooking(passenger: string, code: string) {
   })
 
   pushNotifications(notifications)
+  evictUserFromRide(passenger, booking.ride.toString())
   return toPassengerBooking(booking)
 }
 
@@ -209,6 +211,7 @@ export async function answerRequest(driver: string, code: string, accept: boolea
   })
 
   pushNotifications(notifications)
+  evictUserFromRide(booking.passenger.toString(), booking.ride.toString())
   const [view] = await toBookingRequests([booking])
   return view
 }
@@ -242,6 +245,7 @@ export async function cancelAccepted(driver: string, code: string) {
   })
 
   pushNotifications(notifications)
+  evictUserFromRide(booking.passenger.toString(), booking.ride.toString())
   const [view] = await toBookingRequests([booking])
   return view
 }

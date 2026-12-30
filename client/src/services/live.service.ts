@@ -20,6 +20,11 @@ export interface LiveLocationUpdate {
   updatedAt: number
 }
 
+type LocationListener = (update: LiveLocationUpdate) => void
+
+/** Queued ride subscriptions survive page reloads before the async socket finishes connecting. */
+const rideSubscribers = new Map<string, Set<LocationListener>>()
+
 /** Sends the driver's live GPS coordinates while a ride is active. */
 export function sendDriverLocation(payload: Omit<LiveLocationUpdate, 'updatedAt'>): void {
   if (!socket?.connected) return
@@ -27,32 +32,29 @@ export function sendDriverLocation(payload: Omit<LiveLocationUpdate, 'updatedAt'
 }
 
 /**
- * Joins a ride's private tracking room (authorized on the server for confirmed passengers only)
- * and invokes `onLocation` whenever the driver broadcasts coordinates.
+ * Joins a ride's private tracking room (authorized on the server for confirmed passengers only).
+ * Safe to call before the socket finishes connecting — queued rides join automatically on connect.
  */
-export function subscribeRideLocation(
-  rideId: string,
-  onLocation: (update: LiveLocationUpdate) => void,
-): () => void {
-  const activeSocket = socket
-  const handleLocation = (update: LiveLocationUpdate) => {
-    if (update.rideId === rideId) onLocation(update)
+export function subscribeRideLocation(rideId: string, onLocation: LocationListener): () => void {
+  let listeners = rideSubscribers.get(rideId)
+  const isFirst = !listeners
+  if (!listeners) {
+    listeners = new Set()
+    rideSubscribers.set(rideId, listeners)
   }
-  const join = () => {
-    activeSocket?.emit('ride:join', rideId)
-  }
+  listeners.add(onLocation)
 
-  if (activeSocket) {
-    activeSocket.on('ride:location', handleLocation)
-    activeSocket.on('connect', join)
-    if (activeSocket.connected) join()
+  if (isFirst && socket?.connected) {
+    socket.emit('ride:join', rideId)
   }
 
   return () => {
-    if (activeSocket) {
-      activeSocket.off('ride:location', handleLocation)
-      activeSocket.off('connect', join)
-      if (activeSocket.connected) activeSocket.emit('ride:leave', rideId)
+    const currentListeners = rideSubscribers.get(rideId)
+    if (!currentListeners) return
+    currentListeners.delete(onLocation)
+    if (currentListeners.size === 0) {
+      rideSubscribers.delete(rideId)
+      if (socket?.connected) socket.emit('ride:leave', rideId)
     }
   }
 }
@@ -85,9 +87,18 @@ async function connect(id: string): Promise<void> {
 
   current.on('connect', () => {
     retryMs = FIRST_RETRY_MS
+    // Join (or re-join after reconnect) every ride room currently being viewed.
+    for (const rideId of rideSubscribers.keys()) {
+      current.emit('ride:join', rideId)
+    }
     // Something may have happened while the connection was down.
     if (wasConnected) reloadLiveData()
     wasConnected = true
+  })
+  current.on('ride:location', (update: LiveLocationUpdate) => {
+    const listeners = rideSubscribers.get(update.rideId)
+    if (!listeners) return
+    for (const listener of listeners) listener(update)
   })
   current.on('notification', reloadLiveData)
   current.on('disconnect', (reason) => {
@@ -108,6 +119,7 @@ export function startLiveUpdates(): void {
     userId = user?.id
     socket?.disconnect()
     socket = null
+    if (!userId) rideSubscribers.clear()
     // Without it the app still works, but shows changes only when a page is opened again.
     if (userId) void connect(userId).catch(() => undefined)
   })

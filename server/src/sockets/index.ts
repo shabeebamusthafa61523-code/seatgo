@@ -76,18 +76,17 @@ export function createSocketServer(httpServer: HttpServer): Server {
 
         await socket.join(rideRoom(rideId))
 
-        // Send the driver's last known position right away so the map isn't blank.
-        const profile = await DriverProfileModel.findOne({ user: ride.driver })
-          .select('currentLocation updatedAt')
-          .lean()
-        if (profile?.currentLocation) {
-          const [lng, lat] = profile.currentLocation.coordinates
-          socket.emit('ride:location', {
-            rideId,
-            lat,
-            lng,
-            updatedAt: Date.now(),
-          })
+        // Send the driver's last known position only for an active ride and if recent (<= 10 min).
+        if (ride.status === 'active') {
+          const profile = await DriverProfileModel.findOne({ user: ride.driver })
+            .select('currentLocation currentLocationUpdatedAt')
+            .lean()
+          const updatedAt = profile?.currentLocationUpdatedAt?.getTime()
+          const isFresh = updatedAt !== undefined && Date.now() - updatedAt <= 10 * 60_000
+          if (profile?.currentLocation && isFresh) {
+            const [lng, lat] = profile.currentLocation.coordinates
+            socket.emit('ride:location', { rideId, lat, lng, updatedAt })
+          }
         }
       } catch {
         // Ignore transient read failures.
@@ -120,11 +119,13 @@ export function createSocketServer(httpServer: HttpServer): Server {
             ? payload.heading
             : undefined
 
+        const now = new Date()
         await DriverProfileModel.updateOne(
           { user: userId },
           {
             $set: {
               currentLocation: { type: 'Point', coordinates: [payload.lng, payload.lat] },
+              currentLocationUpdatedAt: now,
             },
           },
         )
@@ -134,7 +135,7 @@ export function createSocketServer(httpServer: HttpServer): Server {
           lat: payload.lat,
           lng: payload.lng,
           heading,
-          updatedAt: Date.now(),
+          updatedAt: now.getTime(),
         })
       } catch {
         // Ignore transient write failures.
@@ -151,4 +152,14 @@ export function emitToUser(userId: string, event: string, payload: unknown): voi
 
 export function disconnectUser(userId: string): void {
   io?.in(userRoom(userId)).disconnectSockets(true)
+}
+
+/** Removes a user's sockets from a ride's live-location room (e.g. after cancellation). */
+export function evictUserFromRide(userId: string, rideId: string): void {
+  const userRoomSockets = io?.sockets.adapter.rooms.get(userRoom(userId))
+  if (!userRoomSockets || !io) return
+  for (const socketId of userRoomSockets) {
+    const target = io.sockets.sockets.get(socketId)
+    if (target) void target.leave(rideRoom(rideId))
+  }
 }

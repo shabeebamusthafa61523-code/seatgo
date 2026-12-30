@@ -22,6 +22,7 @@ export interface DriverProfile {
   verifiedBy?: Types.ObjectId
   /** Last known position, for live tracking later. */
   currentLocation?: GeoPoint
+  currentLocationUpdatedAt?: Date
   rating: number
   ratingCount: number
   tripsCompleted: number
@@ -55,6 +56,7 @@ const driverProfileSchema = new Schema<DriverProfile>(
     verifiedAt: Date,
     verifiedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     currentLocation: { type: pointSchema },
+    currentLocationUpdatedAt: Date,
     rating: { type: Number, min: 0, max: 5, default: 0 },
     ratingCount: { type: Number, min: 0, default: 0 },
     tripsCompleted: { type: Number, min: 0, default: 0 },
