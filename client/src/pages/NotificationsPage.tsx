@@ -1,4 +1,4 @@
-import { BellOff, Lightbulb, Ticket, UserRound } from 'lucide-react'
+import { BellOff, Lightbulb, Ticket, Truck, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SkeletonList } from '@/components/ui/Skeleton'
@@ -7,7 +7,7 @@ import { useMarkNotificationsRead, useNotifications } from '@/hooks/useNotificat
 import { PageContainer } from '@/layouts/PageContainer'
 import { formatTimeAgo } from '@/lib/date'
 
-const ICONS = { ride: Ticket, account: UserRound, tip: Lightbulb }
+const ICONS = { ride: Ticket, goods: Truck, account: UserRound, tip: Lightbulb }
 
 export function NotificationsPage() {
   const { items, unreadCount, error, refetch } = useNotifications()

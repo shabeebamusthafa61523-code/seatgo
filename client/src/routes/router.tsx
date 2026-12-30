@@ -11,6 +11,8 @@ import { DriverRidePage } from '@/pages/driver/DriverRidePage'
 import { DriverRidesPage } from '@/pages/driver/DriverRidesPage'
 import { EarningsPage } from '@/pages/driver/EarningsPage'
 import { EditRidePage } from '@/pages/driver/EditRidePage'
+import { GoodsDriverPage } from '@/pages/driver/goods/GoodsDriverPage'
+import { GoodsVehiclePage } from '@/pages/driver/goods/GoodsVehiclePage'
 import { PostRidePage } from '@/pages/driver/PostRidePage'
 import { VehiclePage } from '@/pages/driver/VehiclePage'
 import { ExplorePage } from '@/pages/ExplorePage'
@@ -73,6 +75,9 @@ export const router = createBrowserRouter([
           { path: 'profile', element: <DriverProfilePage /> },
           { path: 'vehicles/new', element: <VehiclePage /> },
           { path: 'vehicles/:vehicleId', element: <VehiclePage /> },
+          { path: 'goods', element: <GoodsDriverPage /> },
+          { path: 'goods/vehicles/new', element: <GoodsVehiclePage /> },
+          { path: 'goods/vehicles/:vehicleId', element: <GoodsVehiclePage /> },
           { path: '*', element: <NotFoundPage homePath="/driver" /> },
         ],
       },
