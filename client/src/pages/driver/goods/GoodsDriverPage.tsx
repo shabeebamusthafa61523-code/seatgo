@@ -7,7 +7,7 @@ import { AvailabilityCard } from '@/components/goods/AvailabilityCard'
 import { DocumentRow } from '@/components/goods/DocumentRow'
 import { GoodsVehiclesCard } from '@/components/goods/GoodsVehiclesCard'
 import { GoodsVerificationCard } from '@/components/goods/GoodsVerificationCard'
-import { Button } from '@/components/ui/Button'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { FieldMessage } from '@/components/ui/FieldMessage'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -121,6 +121,14 @@ function Provider({ provider }: { provider: GoodsProvider }) {
           vehicles={vehicles.data}
           documents={documents.data}
         />
+        <div className="grid grid-cols-2 gap-3">
+          <ButtonLink to="/driver/goods/requests" variant="secondary">
+            Open requests
+          </ButtonLink>
+          <ButtonLink to="/driver/goods/jobs" variant="secondary">
+            My jobs
+          </ButtonLink>
+        </div>
         <AvailabilityCard provider={provider} />
         <AreasCard provider={provider} />
       </div>

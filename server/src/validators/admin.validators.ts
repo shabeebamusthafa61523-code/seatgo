@@ -54,3 +54,41 @@ export const listBookingsQuery = pageQuery.extend({
   search,
 })
 export type ListBookingsQuery = z.output<typeof listBookingsQuery>
+
+const optionalEmail = z
+  .string()
+  .trim()
+  .max(120)
+  .refine((value) => value === '' || z.string().email().safeParse(value).success, 'Enter a valid email')
+
+export const platformSettingsSchema = z
+  .object({
+    services: z
+      .object({
+        rides: z.boolean().optional(),
+        goods: z.boolean().optional(),
+        rental: z.boolean().optional(),
+        assistance: z.boolean().optional(),
+      })
+      .optional(),
+    maintenance: z
+      .object({
+        enabled: z.boolean().optional(),
+        message: z.string().trim().max(300).optional(),
+      })
+      .optional(),
+    support: z
+      .object({
+        phone: z.string().trim().max(20).optional(),
+        email: optionalEmail.optional(),
+        whatsapp: z.string().trim().max(120).optional(),
+        emergencyPhone: z.string().trim().max(20).optional(),
+      })
+      .optional(),
+    termsVersion: z.string().trim().min(1).max(20).optional(),
+  })
+  .refine(
+    (data) => !data.maintenance?.enabled || Boolean(data.maintenance.message?.trim()),
+    { message: 'Enter a maintenance message when enabling maintenance mode.', path: ['maintenance', 'message'] },
+  )
+export type PlatformSettingsInput = z.output<typeof platformSettingsSchema>

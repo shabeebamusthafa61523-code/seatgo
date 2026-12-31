@@ -4,6 +4,7 @@ import * as customerController from '../controllers/goods.controller.js'
 import * as driverController from '../controllers/goodsDriver.controller.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { goodsWriteLimiter } from '../middleware/rateLimit.js'
+import { requireServiceEnabled } from '../middleware/serviceStatus.js'
 import { validateBody, validateParams } from '../middleware/validate.js'
 import { idParams } from '../validators/common.js'
 import * as schemas from '../validators/goods.validators.js'
@@ -22,6 +23,7 @@ goodsRouter.post('/estimate', validateBody(schemas.estimateSchema), customerCont
 goodsRouter.get('/bookings', customerController.listBookings)
 goodsRouter.post(
   '/bookings',
+  requireServiceEnabled('goods'),
   goodsWriteLimiter,
   validateBody(schemas.createGoodsBookingSchema),
   customerController.createBooking,

@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 export type Tone = 'green' | 'amber' | 'grey' | 'red'
 
 const TONES: Record<Tone, string> = {
-  green: 'bg-mint text-primary-dark',
+  // Fixed, because green means the same in every service colour.
+  green: 'bg-[#e8f5ef] text-[#066548]',
   amber: 'bg-accent-soft text-accent-ink',
   grey: 'bg-[#e9efec] text-ink',
   red: 'bg-danger-soft text-danger',

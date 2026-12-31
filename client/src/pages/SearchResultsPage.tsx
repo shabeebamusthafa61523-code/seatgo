@@ -11,6 +11,7 @@ import { Sheet } from '@/components/ui/Sheet'
 import { SkeletonList } from '@/components/ui/Skeleton'
 import { ErrorState, StateMessage } from '@/components/ui/StateMessage'
 import { getPlace } from '@/data/places'
+import { RIDES_PATH } from '@/data/services'
 import { useRideSearch } from '@/hooks/useRides'
 import { PageContainer } from '@/layouts/PageContainer'
 import { addDays, formatDay } from '@/lib/date'
@@ -58,13 +59,13 @@ export function SearchResultsPage() {
         <Results query={query} />
       ) : (
         <>
-          <PageHeader title="Shared rides" backTo="/" />
+          <PageHeader title="Shared rides" backTo={RIDES_PATH} />
           <StateMessage
             icon={MapPinned}
             title="Choose your route"
             body="Pick where you are leaving from and where you are going."
           >
-            <ButtonLink to="/">Search rides</ButtonLink>
+            <ButtonLink to={RIDES_PATH}>Search rides</ButtonLink>
           </StateMessage>
         </>
       )}
@@ -93,7 +94,7 @@ function Results({ query }: { query: SearchQuery }) {
       <PageHeader
         title={`${getPlace(query.from).name} to ${getPlace(query.to).name}`}
         description={`${formatDay(query.date)}, ${pluralize(query.passengers, 'passenger')}`}
-        backTo="/"
+        backTo={RIDES_PATH}
         action={
           <button
             type="button"

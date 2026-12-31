@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as driverService from '@/services/driver.service'
 import * as goodsService from '@/services/goods.service'
 import { uploadFile } from '@/services/upload.service'
-import type { GoodsDocumentKind } from '@/types/goods'
+import type { GoodsDocumentKind, GoodsStatus, PricingMode } from '@/types/goods'
 
 // Under "driver", so that live updates and licence changes reload these too.
 const KEY = ['driver', 'goods']
@@ -60,3 +60,43 @@ export const useUploadLicence = () =>
     const { id } = await uploadFile(file, 'driving_licence')
     return driverService.submitDocument({ kind: 'driving_licence', fileId: id })
   })
+
+/* Requests, Quotes & Jobs */
+
+export function useGoodsRequests(params: { mode?: PricingMode; page?: number; limit?: number } = {}) {
+  return useQuery({
+    queryKey: [...KEY, 'requests', params],
+    queryFn: () => goodsService.getRequests(params),
+  })
+}
+
+export function useGoodsRequest(code: string) {
+  return useQuery({
+    queryKey: [...KEY, 'request', code],
+    queryFn: () => goodsService.getRequest(code),
+    enabled: Boolean(code),
+  })
+}
+
+export function useGoodsJobs(params: { status?: GoodsStatus; page?: number; limit?: number } = {}) {
+  return useQuery({
+    queryKey: [...KEY, 'jobs', params],
+    queryFn: () => goodsService.getJobs(params),
+  })
+}
+
+export function useGoodsJob(code: string) {
+  return useQuery({
+    queryKey: [...KEY, 'job', code],
+    queryFn: () => goodsService.getJob(code),
+    enabled: Boolean(code),
+  })
+}
+
+export const useAcceptGoodsRequest = () => useGoodsMutation(goodsService.acceptRequest)
+export const useDeclineGoodsRequest = () => useGoodsMutation(goodsService.declineRequest)
+export const useSubmitGoodsQuote = () => useGoodsMutation(goodsService.submitQuote)
+export const useWithdrawGoodsQuote = () => useGoodsMutation(goodsService.withdrawQuote)
+export const useSetGoodsJobStatus = () => useGoodsMutation(goodsService.setJobStatus)
+export const useAddGoodsProof = () => useGoodsMutation(goodsService.addProof)
+export const useCancelGoodsJob = () => useGoodsMutation(goodsService.cancelJob)

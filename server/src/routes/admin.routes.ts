@@ -4,6 +4,7 @@ import { requireAuth, requireRole } from '../middleware/auth.js'
 import { validateBody, validateParams } from '../middleware/validate.js'
 import {
   cancelRideSchema,
+  platformSettingsSchema,
   reviewDocumentSchema,
   reviewDriverSchema,
   userStatusSchema,
@@ -16,6 +17,8 @@ adminRouter.use(requireAuth, requireRole('admin'))
 
 adminRouter.get('/stats', adminController.getStats)
 adminRouter.get('/audit', adminController.listAuditLog)
+adminRouter.get('/settings', adminController.getSettings)
+adminRouter.patch('/settings', validateBody(platformSettingsSchema), adminController.updateSettings)
 
 adminRouter.get('/drivers', adminController.listDrivers)
 adminRouter.get('/drivers/:id', validateParams(idParams), adminController.getDriver)

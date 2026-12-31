@@ -257,3 +257,70 @@ export type GoodsEstimate = { driversAvailable: boolean } & (
   | { status: 'estimated'; estimate: { distanceKm: number } & GoodsCharges }
   | { status: 'quotation_required'; reason: string }
 )
+
+export interface GoodsPage<Item> {
+  items: Item[]
+  total: number
+  page: number
+  limit: number
+}
+
+/** A booking request as drivers see it before it is theirs (no private contact/address). */
+export interface GoodsRequest {
+  id: string
+  status: GoodsStatus
+  timing: 'immediate' | 'scheduled'
+  pickupAt: number
+  openUntil: number
+  isExpired: boolean
+  goods: GoodsBooking['goods']
+  vehicleCategory: { key: string; name: string }
+  loadingAssistance: boolean
+  unloadingAssistance: boolean
+  pricingMode: PricingMode
+  price: GoodsPrice
+  pickup: GoodsArea
+  delivery: GoodsArea
+  quote?: GoodsQuote
+  createdAt: number
+  updatedAt: number
+}
+
+export interface GoodsQuoteInput {
+  code: string
+  vehicleId: string
+  vehicleFare: number
+  loadingCharge: number
+  unloadingCharge: number
+  note: string
+  validHours: number
+}
+
+/** A booking assigned to the signed-in driver. Contact/address shown while active. */
+export interface GoodsJob {
+  id: string
+  status: GoodsStatus
+  timing: 'immediate' | 'scheduled'
+  pickupAt: number
+  openUntil: number
+  isExpired: boolean
+  goods: GoodsBooking['goods']
+  vehicleCategory: { key: string; name: string }
+  loadingAssistance: boolean
+  unloadingAssistance: boolean
+  pricingMode: PricingMode
+  price: GoodsPrice
+  vehicle?: { model: string; registration: string; maxLoadKg: number }
+  history: { status: GoodsStatus; at: number; actor: GoodsActor }[]
+  proof: { photoIds: string[]; note: string }
+  deliveryConfirmation?: { method: 'photo' | 'code' | 'admin'; at: number }
+  receiptConfirmedAt?: number
+  cancelledBy?: GoodsActor
+  cancelReason?: string
+  instructions?: string
+  pickup: GoodsArea & { address?: string; pin?: { lat: number; lng: number } }
+  delivery: GoodsArea & { address?: string; pin?: { lat: number; lng: number } }
+  customer: { name: string; phone?: string }
+  createdAt: number
+  updatedAt: number
+}

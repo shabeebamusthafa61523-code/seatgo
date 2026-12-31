@@ -16,7 +16,7 @@ export function StatGrid({ stats }: { stats: Stat[] }) {
               {label}
             </Link>
           </dt>
-          <dd className="text-2xl font-extrabold tracking-tight">{value.toLocaleString('en-IN')}</dd>
+          <dd className="text-2xl font-extrabold tracking-tight">{(value ?? 0).toLocaleString('en-IN')}</dd>
         </div>
       ))}
     </dl>

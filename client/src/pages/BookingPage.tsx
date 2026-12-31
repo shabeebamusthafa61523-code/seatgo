@@ -11,6 +11,7 @@ import { DetailList } from '@/components/ui/DetailList'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SkeletonList } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/ui/StateMessage'
+import { RIDES_PATH } from '@/data/services'
 import { useBooking } from '@/hooks/useBookings'
 import { PageContainer } from '@/layouts/PageContainer'
 import { formatDay } from '@/lib/date'
@@ -72,7 +73,7 @@ function BookingDetails({ booking }: { booking: Booking }) {
         {canCancel(booking) ? (
           <CancelBookingButton bookingId={id} />
         ) : (
-          <ButtonLink to="/" variant="secondary">
+          <ButtonLink to={RIDES_PATH} variant="secondary">
             Find another ride
           </ButtonLink>
         )}

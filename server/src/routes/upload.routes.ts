@@ -7,10 +7,23 @@ import { finalizeUploadSchema, signUploadSchema } from '../validators/upload.val
 
 export const uploadRouter = Router()
 
-/** Customers add photos of their goods. Everything else is uploaded by drivers. */
+const PASSENGER_UPLOAD_PURPOSES = new Set([
+  'goods_photo',
+  'assistance_photo',
+  'assistance_document',
+  'rental_vehicle_photo',
+  'rental_document',
+  'condition_photo',
+  'damage_photo',
+  'renter_identity',
+])
+
+/** Customers and multi-service providers upload under passenger. Ride/driver docs require driver. */
 const requireUploader: RequestHandler = (req, res, next) => {
   const { purpose } = (req.body ?? {}) as { purpose?: unknown }
-  requireRole(purpose === 'goods_photo' ? 'passenger' : 'driver')(req, res, next)
+  const role =
+    typeof purpose === 'string' && PASSENGER_UPLOAD_PURPOSES.has(purpose) ? 'passenger' : 'driver'
+  requireRole(role)(req, res, next)
 }
 
 uploadRouter.use(requireAuth)

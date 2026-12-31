@@ -3,11 +3,18 @@ import { api } from '@/services/api'
 import type {
   GoodsDocument,
   GoodsDocumentInput,
+  GoodsJob,
+  GoodsPage,
   GoodsProvider,
+  GoodsQuote,
+  GoodsQuoteInput,
+  GoodsRequest,
+  GoodsStatus,
   GoodsVehicle,
   GoodsVehicleCategory,
   GoodsVehicleInput,
   OperatingAreas,
+  PricingMode,
 } from '@/types/goods'
 
 /** Null for a driver who has not registered for goods transport. */
@@ -62,4 +69,99 @@ export async function getDocuments(): Promise<GoodsDocument[]> {
 
 export async function submitDocument(input: GoodsDocumentInput): Promise<GoodsDocument> {
   return (await api.post<GoodsDocument>('/driver/goods/documents', input)).data
+}
+
+/* Requests & Quotes */
+
+export async function getRequests(params: {
+  mode?: PricingMode
+  page?: number
+  limit?: number
+} = {}): Promise<GoodsPage<GoodsRequest>> {
+  return (await api.get<GoodsPage<GoodsRequest>>('/driver/goods/requests', { params })).data
+}
+
+export async function getRequest(code: string): Promise<GoodsRequest> {
+  return (await api.get<GoodsRequest>(`/driver/goods/requests/${code}`)).data
+}
+
+export async function acceptRequest({
+  code,
+  vehicleId,
+}: {
+  code: string
+  vehicleId: string
+}): Promise<GoodsJob> {
+  return (await api.post<GoodsJob>(`/driver/goods/requests/${code}/accept`, { vehicleId })).data
+}
+
+export async function declineRequest(code: string): Promise<void> {
+  await api.post(`/driver/goods/requests/${code}/decline`)
+}
+
+export async function submitQuote({ code, ...input }: GoodsQuoteInput): Promise<GoodsQuote> {
+  return (await api.post<GoodsQuote>(`/driver/goods/requests/${code}/quote`, input)).data
+}
+
+export async function withdrawQuote(code: string): Promise<void> {
+  await api.delete(`/driver/goods/requests/${code}/quote`)
+}
+
+/* Active & Past Jobs */
+
+export async function getJobs(params: {
+  status?: GoodsStatus
+  page?: number
+  limit?: number
+} = {}): Promise<GoodsPage<GoodsJob>> {
+  return (await api.get<GoodsPage<GoodsJob>>('/driver/goods/jobs', { params })).data
+}
+
+export async function getJob(code: string): Promise<GoodsJob> {
+  return (await api.get<GoodsJob>(`/driver/goods/jobs/${code}`)).data
+}
+
+export async function setJobStatus({
+  code,
+  status,
+  deliveryCode,
+}: {
+  code: string
+  status: GoodsStatus
+  deliveryCode?: string
+}): Promise<GoodsJob> {
+  return (
+    await api.post<GoodsJob>(`/driver/goods/jobs/${code}/status`, {
+      status,
+      ...(deliveryCode ? { deliveryCode } : {}),
+    })
+  ).data
+}
+
+export async function addProof({
+  code,
+  photoIds,
+  note,
+}: {
+  code: string
+  photoIds: string[]
+  note?: string
+}): Promise<GoodsJob> {
+  return (
+    await api.post<GoodsJob>(`/driver/goods/jobs/${code}/proof`, {
+      photoIds,
+      ...(note !== undefined ? { note } : {}),
+    })
+  ).data
+}
+
+export async function cancelJob({ code, reason }: { code: string; reason: string }): Promise<void> {
+  await api.post(`/driver/goods/jobs/${code}/cancel`, { reason })
+}
+
+export async function getDriverFileUrl(
+  code: string,
+  fileId: string,
+): Promise<{ url: string; expiresAt?: number }> {
+  return (await api.get<{ url: string; expiresAt?: number }>(`/driver/goods/files/${code}/${fileId}`)).data
 }

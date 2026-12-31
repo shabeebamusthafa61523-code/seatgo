@@ -128,7 +128,7 @@ function DriverCard({ booking: { driver, vehicle } }: { booking: GoodsBooking })
       {driver.phone && (
         <a
           href={`tel:${driver.phone.replace(/\s/g, '')}`}
-          className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-mint px-5 text-[15px] font-bold text-primary-dark transition hover:bg-[#d9eee4]"
+          className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-mint px-5 text-[15px] font-bold text-primary-dark transition hover:bg-mint-dark"
         >
           <Phone className="size-5" aria-hidden />
           Call {driver.phone}

@@ -7,16 +7,20 @@ export const COMPLAINT_CATEGORIES = [
   'fare',
   'goods_damage',
   'delivery',
+  'damage',
+  'service',
   'other',
 ] as const
 export const COMPLAINT_STATUSES = ['open', 'in_review', 'resolved', 'dismissed'] as const
 
-/** Used by goods transport. Endpoints for rides come with the support phase. */
+/** Used by goods transport, assistance and rental. Endpoints for rides come with the support phase. */
 export interface Complaint {
   reporter: Types.ObjectId
   against?: Types.ObjectId
   booking?: Types.ObjectId
   goodsBooking?: Types.ObjectId
+  assistanceRequest?: Types.ObjectId
+  rentalBooking?: Types.ObjectId
   category: (typeof COMPLAINT_CATEGORIES)[number]
   description: string
   status: (typeof COMPLAINT_STATUSES)[number]
@@ -31,6 +35,8 @@ const complaintSchema = new Schema<Complaint>(
     against: { type: Schema.Types.ObjectId, ref: 'User' },
     booking: { type: Schema.Types.ObjectId, ref: 'Booking' },
     goodsBooking: { type: Schema.Types.ObjectId, ref: 'GoodsBooking' },
+    assistanceRequest: { type: Schema.Types.ObjectId, ref: 'AssistanceRequest' },
+    rentalBooking: { type: Schema.Types.ObjectId, ref: 'RentalBooking' },
     category: {
       type: String,
       enum: COMPLAINT_CATEGORIES,
@@ -55,6 +61,28 @@ complaintSchema.index(
     unique: true,
     partialFilterExpression: {
       goodsBooking: { $exists: true },
+      status: { $in: ['open', 'in_review'] },
+    },
+  },
+)
+complaintSchema.index(
+  { assistanceRequest: 1, reporter: 1 },
+  {
+    name: 'one_open_assistance_complaint',
+    unique: true,
+    partialFilterExpression: {
+      assistanceRequest: { $exists: true },
+      status: { $in: ['open', 'in_review'] },
+    },
+  },
+)
+complaintSchema.index(
+  { rentalBooking: 1, reporter: 1 },
+  {
+    name: 'one_open_rental_complaint',
+    unique: true,
+    partialFilterExpression: {
+      rentalBooking: { $exists: true },
       status: { $in: ['open', 'in_review'] },
     },
   },

@@ -120,8 +120,37 @@ export interface AuditEntry {
     | 'user.suspended'
     | 'user.reactivated'
     | 'ride.cancelled'
+    | 'platform_settings.updated'
   targetId: string
   summary: string
   reason?: string
   createdAt: number
+}
+
+export interface PlatformSettings {
+  services: {
+    rides: boolean
+    goods: boolean
+    rental: boolean
+    assistance: boolean
+  }
+  maintenance: {
+    enabled: boolean
+    message: string
+  }
+  support: {
+    phone: string
+    email: string
+    whatsapp: string
+    emergencyPhone: string
+  }
+  termsVersion: string
+  updatedAt: number
+}
+
+export type PlatformSettingsPatch = {
+  services?: Partial<PlatformSettings['services']>
+  maintenance?: Partial<PlatformSettings['maintenance']>
+  support?: Partial<PlatformSettings['support']>
+  termsVersion?: string
 }

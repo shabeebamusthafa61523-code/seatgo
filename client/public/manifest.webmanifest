@@ -1,7 +1,7 @@
 {
   "name": "SeatGo",
   "short_name": "SeatGo",
-  "description": "Share a taxi between Kerala’s towns and pay only for your seat.",
+  "description": "More than just rides. One platform for every transportation need.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

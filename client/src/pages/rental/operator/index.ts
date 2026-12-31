@@ -1,0 +1,5 @@
+export * from '@/pages/rental/operator/OperatorBookingsPages'
+export * from '@/pages/rental/operator/OperatorDashboardPage'
+export * from '@/pages/rental/operator/OperatorGate'
+export * from '@/pages/rental/operator/OperatorProfilePages'
+export * from '@/pages/rental/operator/OperatorVehiclesPages'

@@ -303,6 +303,7 @@ export async function purgeExpiredDocuments(adminId?: string) {
     visibility: 'private',
     status: 'active',
     retainUntil: { $lte: now },
+    holdReason: { $exists: false },
   }).limit(100)
 
   let deletedCount = 0

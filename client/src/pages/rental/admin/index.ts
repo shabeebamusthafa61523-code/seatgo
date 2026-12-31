@@ -1,0 +1,6 @@
+export * from '@/pages/rental/admin/RentalAdminBookingsPages'
+export * from '@/pages/rental/admin/RentalAdminMoneyPages'
+export * from '@/pages/rental/admin/RentalAdminOverviewPage'
+export * from '@/pages/rental/admin/RentalAdminPeoplePages'
+export * from '@/pages/rental/admin/RentalAdminSettingsPage'
+export * from '@/pages/rental/admin/RentalAdminVehiclesPages'

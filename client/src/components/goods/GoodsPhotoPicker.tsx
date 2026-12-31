@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import { FieldMessage } from '@/components/ui/FieldMessage'
-import { uploadFile } from '@/services/upload.service'
+import { uploadFile, type UploadPurpose } from '@/services/upload.service'
 
 /** The preview is the file on this device: the uploaded one is private and has no public link. */
 export interface PickedPhoto {
@@ -11,7 +11,7 @@ export interface PickedPhoto {
 
 interface GoodsPhotoPickerProps {
   label: string
-  purpose: 'goods_photo' | 'delivery_proof'
+  purpose: UploadPurpose
   max: number
   hint: string
   photos: PickedPhoto[]

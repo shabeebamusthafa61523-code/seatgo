@@ -14,7 +14,7 @@ const FRONDS = [
   'M0 0C20-6 36 6 40 22C28 10 14 4 0 0Z',
 ]
 
-function Palm({ x, y, scale, lean = 0 }: PalmProps) {
+export function Palm({ x, y, scale, lean = 0 }: PalmProps) {
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
       <path d={`M-3 0Q${lean / 4}-50 ${lean - 2}-96h4Q${lean / 4 + 6}-50 4 0Z`} fill="#033d2d" />

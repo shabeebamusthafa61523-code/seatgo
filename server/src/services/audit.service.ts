@@ -1,5 +1,11 @@
 import type { ClientSession, Types } from 'mongoose'
-import { AuditLogModel, GOODS_AUDIT_ACTIONS, type AuditAction } from '../models/AuditLog.js'
+import {
+  ASSISTANCE_AUDIT_ACTIONS,
+  AuditLogModel,
+  GOODS_AUDIT_ACTIONS,
+  RENTAL_AUDIT_ACTIONS,
+  type AuditAction,
+} from '../models/AuditLog.js'
 import { UserModel } from '../models/User.js'
 import type { PageQuery } from '../validators/common.js'
 
@@ -16,10 +22,13 @@ export async function recordAudit(entry: AuditEntry, session: ClientSession): Pr
   await AuditLogModel.create([entry], { session })
 }
 
-/** Goods transport has its own list. The admin activity page only knows the other actions. */
+/** Goods, assistance and rental each have their own activity list. */
 export async function listAudit({ page, limit }: PageQuery, scope: 'rides' | 'goods' = 'rides') {
   const filter = {
-    action: scope === 'goods' ? { $in: GOODS_AUDIT_ACTIONS } : { $nin: GOODS_AUDIT_ACTIONS },
+    action:
+      scope === 'goods'
+        ? { $in: GOODS_AUDIT_ACTIONS }
+        : { $nin: [...GOODS_AUDIT_ACTIONS, ...ASSISTANCE_AUDIT_ACTIONS, ...RENTAL_AUDIT_ACTIONS] },
   }
   const [entries, total] = await Promise.all([
     AuditLogModel.find(filter)

@@ -5,6 +5,8 @@ import type { Page, PageQuery } from '@/types/admin'
 
 export const useAdminStats = () =>
   useQuery({ queryKey: ['admin', 'stats'], queryFn: adminService.getStats })
+export const useAdminSettings = () =>
+  useQuery({ queryKey: ['admin', 'settings'], queryFn: adminService.getSettings })
 
 /** Keeps the filters of a list in the address, so that going back returns to the same place. */
 export function useListParams() {
@@ -61,7 +63,10 @@ export const useAdminBooking = (id: string) => useItem('bookings', adminService.
 
 export function useAdminMutation<Input, Result>(mutationFn: (input: Input) => Promise<Result>) {
   const queryClient = useQueryClient()
-  const reload = () => queryClient.invalidateQueries({ queryKey: ['admin'] })
+  const reload = () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin'] })
+    void queryClient.invalidateQueries({ queryKey: ['platform', 'status'] })
+  }
   return useMutation({
     mutationFn,
     onSuccess: reload,
@@ -74,3 +79,4 @@ export const useReviewDriver = () => useAdminMutation(adminService.reviewDriver)
 export const useReviewDocument = () => useAdminMutation(adminService.reviewDocument)
 export const useSetUserStatus = () => useAdminMutation(adminService.setUserStatus)
 export const useCancelRide = () => useAdminMutation(adminService.cancelRide)
+export const useUpdateAdminSettings = () => useAdminMutation(adminService.updateSettings)

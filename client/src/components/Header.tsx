@@ -4,8 +4,8 @@ import { NAVIGATION, type Role } from '@/components/navItems'
 import { NotificationsLink } from '@/components/NotificationsLink'
 import { Badge } from '@/components/ui/Badge'
 
-/** Top navigation for tablets and desktops. Phones use BottomNav. */
-export function Header({ role }: { role: Role }) {
+/** Top navigation of the driver and admin apps on wide screens. Phones use BottomNav. */
+export function Header({ role }: { role: Exclude<Role, 'passenger'> }) {
   const items = NAVIGATION[role]
 
   return (
@@ -32,11 +32,9 @@ export function Header({ role }: { role: Role }) {
                 </NavLink>
               </li>
             ))}
-            {role !== 'passenger' && (
-              <li>
-                <NotificationsLink to={`/${role}/notifications`} className="text-muted hover:bg-mint" />
-              </li>
-            )}
+            <li>
+              <NotificationsLink to={`/${role}/notifications`} className="text-muted hover:bg-mint" />
+            </li>
           </ul>
         </nav>
       </div>
