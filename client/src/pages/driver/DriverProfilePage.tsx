@@ -46,7 +46,7 @@ export function DriverProfilePage() {
         <>
           <ProfileBanner profile={profile.data} />
           <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               <VerificationCard profile={profile.data} vehicles={vehicles.data} />
               {user && <PersonalInfoCard info={user} />}
               <LicenceCard
@@ -55,7 +55,7 @@ export function DriverProfilePage() {
               />
               <ExperienceCard profile={profile.data} />
             </div>
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               <VehiclesCard vehicles={vehicles.data} />
               <ReviewsCard profile={profile.data} />
               <PasswordCard />

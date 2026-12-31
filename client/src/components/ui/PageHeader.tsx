@@ -21,7 +21,7 @@ export function PageHeader({ title, description, backTo, action }: PageHeaderPro
   }
 
   return (
-    <header className="mb-5 flex items-center gap-3">
+    <header className="mb-5 flex flex-wrap items-center gap-3">
       {backTo && (
         <button
           type="button"

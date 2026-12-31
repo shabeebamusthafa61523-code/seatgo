@@ -6,14 +6,16 @@ import type { ServiceId } from '@/config/services'
  * their wheels touch the ground at 100.
  */
 
-const GLASS = '#17352b'
+const GLASS = '#1f4438'
+const SEAM = { fill: 'none', stroke: '#17352b', strokeOpacity: 0.16, strokeWidth: 1.5 }
 
 function Wheel({ x }: { x: number }) {
   return (
-    <g transform={`translate(${x} 86)`}>
-      <circle r="14" fill="#141b18" />
-      <circle r="6.5" fill="#cfd8d3" />
-      <circle r="2" fill="#141b18" />
+    <g transform={`translate(${x} 87)`}>
+      <path d="M-16 0A16 16 0 0 1 16 0Z" fill="#17201c" />
+      <circle r="13" fill="#2a3631" />
+      <circle r="7" fill="#c3ccc7" />
+      <circle r="2" fill="#2a3631" />
     </g>
   )
 }
@@ -22,15 +24,15 @@ function Sedan({ body, trim }: { body: string; trim: string }) {
   return (
     <>
       <path
-        d="M5 76C5 62 12 56 30 53L56 29C61 24 67 22 75 22H118C127 22 133 25 138 31L155 52C180 55 194 61 194 76V83C194 85 193 86 191 86H8C6 86 5 85 5 83Z"
+        d="M6 74C6 64 13 59 31 56L57 35C63 30 70 28 79 28H113C123 28 130 31 137 36L158 54C180 57 194 62 194 74V82C194 85 192 87 189 87H11C8 87 6 85 6 82Z"
         fill={body}
       />
-      <path d="M47 53L67 34C69 32 71 31 74 31H94V53ZM101 31H117C122 31 126 33 129 37L142 53H101Z" fill={GLASS} />
-      <path d="M5 68H194V74H5Z" fill={trim} />
-      <path d="M182 60H190C192 62 193 64 193 67H182Z" fill="#ffd9a3" />
-      <path d="M106 60H116" stroke={GLASS} strokeWidth="2.5" strokeLinecap="round" opacity="0.5" />
+      <path d="M50 55L67 41C70 38 73 37 78 37H94V55ZM99 37H112C119 37 124 38 129 42L145 55H99Z" fill={GLASS} />
+      <path d="M96.500 57V84" {...SEAM} />
+      <path d="M6 70H194V73H6Z" fill={trim} />
+      <path d="M182 62H188C191 63 192 65 193 67H182Z" fill="#ffd9a3" />
       <Wheel x={45} />
-      <Wheel x={153} />
+      <Wheel x={154} />
     </>
   )
 }
@@ -38,34 +40,39 @@ function Sedan({ body, trim }: { body: string; trim: string }) {
 function Taxi() {
   return (
     <>
-      <rect x="80" y="12" width="32" height="11" rx="3" fill="#f4a340" />
+      <rect x="84" y="20" width="24" height="9" rx="2" fill="#f4a340" />
       <Sedan body="#fff" trim="#f4a340" />
     </>
   )
 }
 
-/** A mini truck with household goods. */
+/** The front of both trucks. */
+function Cab({ body, trim }: { body: string; trim: string }) {
+  return (
+    <>
+      <path d="M126 80V30C126 25 129 22 134 22H157C163 22 167 24 170 29L182 51C190 53 195 57 195 64V80Z" fill={body} />
+      <path d="M136 31H155C159 31 161 32 163 35L171 51H136Z" fill={GLASS} />
+      <path d="M126 66H195V69H126Z" fill={trim} />
+      <path d="M186 57H191C193 58 194 60 194 62H186Z" fill="#ffd9a3" />
+    </>
+  )
+}
+
+const CHASSIS = 'M5 77H195V84C195 86 194 87 192 87H8C6 87 5 86 5 84Z'
+
+/** A mini truck with boxes. */
 function MiniTruck() {
   return (
     <>
-      <rect x="12" y="4" width="30" height="42" rx="2" fill="#a9642a" />
-      <path d="M27 4V46M23 24V29M31 24V29" stroke="#7c4617" strokeWidth="2" />
-      <rect x="46" y="22" width="30" height="24" rx="2" fill="#e8c797" />
-      <path d="M58 22H64V34H58Z" fill="#c99b5c" />
-      <rect x="50" y="4" width="22" height="18" rx="2" fill="#f0d8b2" />
-      <path d="M58 4H64V13H58Z" fill="#c99b5c" />
-      <path d="M80 46V28C80 24 83 22 86 22H110C114 22 116 24 116 28V46Z" fill="#6f8f82" />
-      <path d="M85 46V36H111V46Z" fill="#8fae9f" />
-      <path d="M5 44H121V78H5Z" fill="#d9822b" />
-      <path d="M5 44H121V50H5Z" fill="#b5651a" />
-      <path d="M34 50V78M63 50V78M92 50V78" stroke="#b5651a" strokeWidth="3" />
-      <path d="M125 80V27C125 22 128 19 133 19H158C164 19 168 21 171 27L183 50C191 52 195 56 195 63V80Z" fill="#fff4e3" />
-      <path d="M136 28H156C160 28 162 29 164 32L173 50H136Z" fill={GLASS} />
-      <path d="M125 64H195V70H125Z" fill="#d9822b" />
-      <path d="M186 56H193C194 58 195 60 195 62H186Z" fill="#ffd9a3" />
-      <path d="M5 78H195V84C195 85 194 86 193 86H7C6 86 5 85 5 84Z" fill="#33403a" />
+      <path d="M16 24H50V52H16ZM84 20H112V52H84Z" fill="#e6cda8" />
+      <path d="M54 33H80V52H54Z" fill="#d3b48a" />
+      <path d="M33 24V52M67 33V52M98 20V52" {...SEAM} />
+      <path d="M5 50H121V78H5Z" fill="#cf7d2c" />
+      <path d="M5 50H121V54H5Z" fill="#b5681f" />
+      <Cab body="#fff8ec" trim="#cf7d2c" />
+      <path d={CHASSIS} fill="#33403a" />
       <Wheel x={38} />
-      <Wheel x={157} />
+      <Wheel x={158} />
     </>
   )
 }
@@ -74,19 +81,15 @@ function MiniTruck() {
 function TowTruck() {
   return (
     <>
-      <g transform="translate(6 9) scale(0.58)">
-        <Sedan body="#cdd6e2" trim="#aab7c8" />
+      <g transform="translate(8 12) scale(0.56)">
+        <Sedan body="#dde3ea" trim="#b9c4d1" />
       </g>
-      <path d="M2 66H122V77H2Z" fill="#f4a340" />
-      <path d="M14 77L22 66H32L24 77ZM42 77L50 66H60L52 77ZM70 77L78 66H88L80 77ZM98 77L106 66H116L108 77Z" fill="#26332d" />
-      <rect x="138" y="9" width="17" height="10" rx="4" fill="#f4a340" />
-      <path d="M125 80V27C125 22 128 19 133 19H158C164 19 168 21 171 27L183 50C191 52 195 56 195 63V80Z" fill="#3f82e0" />
-      <path d="M136 28H156C160 28 162 29 164 32L173 50H136Z" fill={GLASS} />
-      <path d="M125 62H195V68H125Z" fill="#fff" />
-      <path d="M186 54H192C194 56 195 58 195 60H186Z" fill="#ffd9a3" />
-      <path d="M4 77H195V84C195 85 194 86 193 86H6C5 86 4 85 4 84Z" fill="#33403a" />
+      <path d="M5 68H122V77H5Z" fill="#f4a340" />
+      <rect x="139" y="15" width="14" height="7" rx="2" fill="#f4a340" />
+      <Cab body="#3d74c0" trim="#fff" />
+      <path d={CHASSIS} fill="#33403a" />
       <Wheel x={38} />
-      <Wheel x={157} />
+      <Wheel x={158} />
     </>
   )
 }
@@ -95,17 +98,16 @@ function TowTruck() {
 function Traveller() {
   return (
     <>
-      <path d="M34 9H128C131 9 132 11 132 14H30C30 11 31 9 34 9Z" fill="#5b3590" />
       <path
-        d="M5 80V28C5 19 11 14 20 14H140C151 14 158 18 163 27L175 49C189 52 195 57 195 68V83C195 85 194 86 192 86H8C6 86 5 85 5 83Z"
-        fill="#9a6cd0"
+        d="M5 80V32C5 23 11 18 20 18H140C151 18 158 22 163 30L175 51C189 54 195 59 195 69V83C195 86 194 87 192 87H8C6 87 5 86 5 83Z"
+        fill="#8661b4"
       />
-      <path d="M15 24H37V48H15ZM42 24H64V48H42ZM69 24H91V48H69ZM96 24H118V48H96ZM126 24H141C147 24 151 26 154 31L163 48H126Z" fill={GLASS} />
-      <path d="M5 61H195V67H5Z" fill="#fff" />
-      <path d="M122 24V84" stroke="#7d50b3" strokeWidth="2" />
-      <path d="M185 53H191C193 55 194 57 194 60H185Z" fill="#ffd9a3" />
+      <path d="M15 28H39V50H15ZM43 28H67V50H43ZM71 28H95V50H71ZM99 28H119V50H99ZM126 28H141C147 28 151 30 154 34L163 50H126Z" fill={GLASS} />
+      <path d="M122.500 26V84" {...SEAM} />
+      <path d="M5 65H195V68H5Z" fill="#fff" />
+      <path d="M185 56H190C192 57 194 59 194 61H185Z" fill="#ffd9a3" />
       <Wheel x={42} />
-      <Wheel x={155} />
+      <Wheel x={156} />
     </>
   )
 }
