@@ -47,7 +47,7 @@ export function AppShell({ role, hideBottomNav = false }: AppShellProps) {
   const pausedService = role !== 'admin' ? getPausedService(pathname, platform?.services) : null
 
   return (
-    <div className="min-h-dvh bg-canvas pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-ink md:pb-12">
+    <div className="min-h-dvh w-full overflow-x-clip bg-canvas pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-ink md:pb-12">
       {role === 'passenger' ? <PassengerHeader /> : <Header role={role} />}
       {role !== 'admin' && maintenance?.enabled && (
         <div

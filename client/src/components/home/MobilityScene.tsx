@@ -2,55 +2,60 @@ import { Palm } from '@/components/brand/KeralaScene'
 import { Vehicle } from '@/components/brand/Vehicles'
 
 const ROAD = '#26332d'
-const LINE = { fill: 'none', stroke: '#f4a340', strokeWidth: 3, strokeDasharray: '26 20' }
+const FAR_HILLS = '#0a5f47'
+const NEAR_HILLS = '#07543f'
+const LINE = { fill: 'none', stroke: '#fff', strokeOpacity: 0.3, strokeWidth: 2, strokeDasharray: '24 24' }
+const ALL_SERVICES = ['rides', 'goods', 'assistance', 'rental'] as const
 
-/** All four services on one road. Phones get two lanes, so that the vehicles stay large. */
+/** All four services moving forward on a single road across all screen sizes. */
 export function MobilityScene() {
   return (
     <>
-      <svg viewBox="0 0 400 268" className="block w-full overflow-visible sm:hidden" aria-hidden>
-        <circle cx="300" cy="44" r="24" fill="#f4a340" />
-        <path d="M-9 74C60 24 120 40 190 66S330 34 409 70V268H-9Z" fill="#0b8c65" />
-        <path d="M-9 100C70 66 150 96 230 80S360 78 409 96V268H-9Z" fill="#067052" />
-        <Palm x={200} y={128} scale={0.62} lean={10} />
-        <Palm x={384} y={126} scale={0.56} lean={-12} />
-        <path d="M-9 122H409V268H-9Z" fill="#066046" />
-        <path d="M-9 132H409V158H-9ZM-9 236H409V268H-9Z" fill={ROAD} />
-        <path d="M-9 148H409M-9 254H409" {...LINE} strokeWidth="2" strokeDasharray="16 12" />
-        <g transform="translate(14 60) scale(0.84)">
-          <Vehicle service="rides" />
-        </g>
-        <g transform="translate(214 60) scale(0.84)">
-          <Vehicle service="goods" />
-        </g>
-        <g transform="translate(14 160) scale(0.84)">
-          <Vehicle service="assistance" />
-        </g>
-        <g transform="translate(214 160) scale(0.84)">
-          <Vehicle service="rental" />
+      <svg viewBox="0 0 400 144" className="block w-full overflow-hidden sm:hidden" aria-hidden>
+        <circle cx="200" cy="34" r="18" fill="#f4a340" />
+        <path d="M-9 72C60 32 130 46 200 66S330 40 409 68V144H-9Z" fill={FAR_HILLS} />
+        <path d="M-9 96C70 70 150 94 230 82S360 80 409 94V144H-9Z" fill={NEAR_HILLS} />
+        <path d="M-9 114H409V144H-9Z" fill={ROAD} />
+        <path d="M-9 133H409" {...LINE} className="hero-road-line" />
+        <g className="hero-convoy-sm">
+          {[0, 880].map((offset) => (
+            <g key={offset} transform={`translate(${offset} 0)`}>
+              {ALL_SERVICES.map((service, index) => (
+                <g key={service} transform={`translate(${20 + index * 220} 44) scale(0.8)`}>
+                  <g className="hero-vehicle-bob" style={{ animationDelay: `${index * 0.2}s` }}>
+                    <Vehicle service={service} />
+                  </g>
+                </g>
+              ))}
+            </g>
+          ))}
         </g>
       </svg>
       <svg
-        viewBox="0 0 1440 330"
-        className="mx-auto hidden w-full max-w-[1440px] overflow-visible sm:block"
+        viewBox="0 0 1440 252"
+        className="mx-auto hidden w-full max-w-[1440px] overflow-hidden sm:block"
         aria-hidden
       >
-        <circle cx="1010" cy="92" r="50" fill="#f4a340" />
-        <path d="M-900 190H0C150 80 290 96 430 160S720 50 880 122S1220 70 1440 170H2340V330H-900Z" fill="#0b8c65" />
-        <path d="M-900 226H0C190 150 370 214 560 190S900 158 1080 202S1310 166 1440 206H2340V330H-900Z" fill="#067052" />
-        <Palm x={30} y={256} scale={1.2} lean={-14} />
-        <Palm x={362} y={256} scale={1.35} lean={16} />
-        <Palm x={722} y={256} scale={1.1} lean={-12} />
-        <Palm x={1078} y={256} scale={1.4} lean={-18} />
-        <Palm x={1420} y={256} scale={1.1} lean={12} />
-        <path d="M-900 248H2340V330H-900Z" fill="#066046" />
-        <path d="M-900 266H2340V330H-900Z" fill={ROAD} />
-        <path d="M-900 308H2340" {...LINE} />
-        {(['rides', 'goods', 'assistance', 'rental'] as const).map((service, index) => (
-          <g key={service} transform={`translate(${72 + index * 352} 156) scale(1.28)`}>
-            <Vehicle service={service} />
-          </g>
-        ))}
+        <circle cx="720" cy="66" r="34" fill="#f4a340" />
+        <path d="M-900 130H0C150 50 290 62 430 108S720 60 880 86S1220 40 1440 116H2340V252H-900Z" fill={FAR_HILLS} />
+        <path d="M-900 164H0C190 112 370 156 560 138S900 118 1080 148S1310 124 1440 150H2340V252H-900Z" fill={NEAR_HILLS} />
+        <Palm x={384} y={206} scale={1.15} lean={14} />
+        <Palm x={1056} y={206} scale={1.25} lean={-16} />
+        <path d="M-900 204H2340V252H-900Z" fill={ROAD} />
+        <path d="M-900 236H2340" {...LINE} className="hero-road-line" />
+        <g className="hero-convoy">
+          {[0, 1440].map((offset) => (
+            <g key={offset} transform={`translate(${offset} 0)`}>
+              {ALL_SERVICES.map((service, index) => (
+                <g key={service} transform={`translate(${60 + index * 360} 106) scale(1.1)`}>
+                  <g className="hero-vehicle-bob" style={{ animationDelay: `${index * 0.22}s` }}>
+                    <Vehicle service={service} />
+                  </g>
+                </g>
+              ))}
+            </g>
+          ))}
+        </g>
       </svg>
     </>
   )

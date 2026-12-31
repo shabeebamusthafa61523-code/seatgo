@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getServicePath, SERVICES } from '@/data/services'
+import type { PlatformStatus } from '@/hooks/usePlatformStatus'
 import { router } from '@/routes/router'
 import { useAuthStore } from '@/stores/auth.store'
 import { answerApi } from '@/test/render'
@@ -13,6 +14,17 @@ vi.setConfig({ testTimeout: 20_000 })
 
 const user = userEvent.setup()
 const signOut = () => useAuthStore.setState({ status: 'guest', user: null })
+
+/** What the administrator has set. Everything is on unless a test says otherwise. */
+const platform = (services: Partial<PlatformStatus['services']> = {}, maintenance = false) => ({
+  'GET /platform/status': {
+    data: {
+      services: { rides: true, goods: true, rental: true, assistance: true, ...services },
+      maintenance: { enabled: maintenance, message: '' },
+      support: { phone: '', email: '', whatsapp: '', emergencyPhone: '' },
+    } satisfies PlatformStatus,
+  },
+})
 
 /** The real app, with every route. */
 async function open(path: string) {
@@ -35,7 +47,7 @@ beforeEach(() => {
   vi.stubEnv('VITE_ASSISTANCE_API', '')
   vi.stubEnv('VITE_RENTAL_API', '')
   vi.stubEnv('VITE_SERVICE_SAMPLES', '')
-  answerApi({ 'GET /rides/nearby': { data: [] } })
+  answerApi({ ...platform(), 'GET /rides/nearby': { data: [] } })
   signOut()
 })
 
@@ -47,9 +59,7 @@ describe('homepage', () => {
     expect(screen.getAllByRole('article').map((item) => within(item).getByRole('heading').textContent)).toEqual([
       'Passenger Rides', 'Goods Transport', 'Vehicle Assistance', 'Vehicle Rental',
     ])
-    for (const { name, features } of SERVICES) {
-      for (const feature of features) expect(card(name).getByText(feature)).toBeInTheDocument()
-    }
+    for (const { name, description } of SERVICES) expect(card(name).getByText(description)).toBeInTheDocument()
     for (const name of ['Why choose SeatGo?', 'How SeatGo works', /Know who you travel with/, /need to move today/]) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument()
     }
@@ -65,7 +75,6 @@ describe('homepage', () => {
     }
     expect(card('Vehicle Rental').getByText(/chauffeur-driven/)).toBeInTheDocument()
     expect(card('Vehicle Assistance').getByText(/call 112/)).toBeInTheDocument()
-    expect(screen.getByText(/Vehicle Assistance and Vehicle Rental are coming soon/)).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent(/self-drive/i)
     // Nothing on the page leads to a page that cannot do anything.
     const targets = screen.getAllByRole('link', { hidden: true }).map((link) => link.getAttribute('href'))
@@ -78,19 +87,18 @@ describe('homepage', () => {
   ])('%s opens %s everywhere, and only that', async (flag, name, cta, path, other) => {
     vi.stubEnv(flag, 'on')
     await open('/')
-    expect(card(name).getByRole('link', { name: cta })).toHaveAttribute('href', path)
+    expect(await card(name).findByRole('link', { name: cta })).toHaveAttribute('href', path)
     expect(card(name).queryByText('Coming soon')).not.toBeInTheDocument()
     expect(row().getByRole('link', { name, hidden: true })).toHaveAttribute('href', path)
     expect(within(screen.getByRole('contentinfo')).getByRole('link', { name })).toHaveAttribute('href', path)
     expect(card(other).getByText('Coming soon')).toBeInTheDocument()
-    expect(screen.getByText(`Choose what you need. ${other} is coming soon.`)).toBeInTheDocument()
   })
 
   it('keeps sample data out of what counts as a real opening', async () => {
     vi.stubEnv('VITE_SERVICE_SAMPLES', 'on')
     await open('/')
     // Development only: the pages work and carry a banner. A build ignores the setting.
-    expect(card('Vehicle Rental').getByRole('link', { name: 'Explore Rentals' })).toBeInTheDocument()
+    expect(await card('Vehicle Rental').findByRole('link', { name: 'Explore Rentals' })).toBeInTheDocument()
   })
 
   it.each([
@@ -100,12 +108,14 @@ describe('homepage', () => {
     ['Book a Ride', 2, '/passenger-rides'],
   ])('button "%s" (%i) leads to %s', async (name, index, path) => {
     await open('/')
+    await card('Passenger Rides').findByText('Available')
     await user.click(within(screen.getByRole('main')).getAllByRole('link', { name })[index]!)
     await at(path)
   })
 
   it.each([0, 1])('goods button %i asks a guest to sign in and remembers the way', async (index) => {
     await open('/')
+    await card('Passenger Rides').findByText('Available')
     await user.click(within(screen.getByRole('main')).getAllByRole('link', { name: 'Transport Goods' })[index]!)
     await at('/login')
     expect(router.state.location.state).toEqual({ from: '/goods/new' })
@@ -113,9 +123,9 @@ describe('homepage', () => {
 
   it('takes a signed-in customer straight to the goods form', async () => {
     await signInAs('passenger')
-    answerApi({ 'GET /goods/categories': { data: [] } })
+    answerApi({ ...platform(), 'GET /goods/categories': { data: [] } })
     await open('/')
-    await user.click(card('Goods Transport').getByRole('link', { name: 'Transport Goods' }))
+    await user.click(await card('Goods Transport').findByRole('link', { name: 'Transport Goods' }))
     await at('/goods/new')
   })
 
@@ -123,8 +133,43 @@ describe('homepage', () => {
     vi.stubEnv('VITE_ASSISTANCE_API', 'on')
     await signInAs('passenger')
     await open('/')
-    await user.click(card('Vehicle Assistance').getByRole('link', { name: 'Get Assistance' }))
+    await user.click(await card('Vehicle Assistance').findByRole('link', { name: 'Get Assistance' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Vehicle assistance' }, { timeout: 8000 })).toBeInTheDocument()
+  })
+
+  it('takes away the action of a service that an administrator paused', async () => {
+    vi.stubEnv('VITE_RENTAL_API', 'on')
+    answerApi(platform({ rental: false, goods: false }))
+    await open('/')
+    for (const name of ['Vehicle Rental', 'Goods Transport']) {
+      expect(await card(name).findByText('Temporarily unavailable')).toBeInTheDocument()
+      expect(card(name).queryByRole('link')).not.toBeInTheDocument()
+    }
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: 'Transport Goods' })).not.toBeInTheDocument()
+    expect(card('Passenger Rides').getByRole('link', { name: 'Book a Ride' })).toBeInTheDocument()
+    // Not built comes before paused: it was never open.
+    expect(card('Vehicle Assistance').getByText('Coming soon')).toBeInTheDocument()
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Vehicle RentalUnavailable')
+  })
+
+  it.each([
+    ['rides are paused', platform({ rides: false })],
+    ['the platform is under maintenance', platform({}, true)],
+  ])('offers no ride on the page while %s', async (_, answers) => {
+    answerApi(answers)
+    await open('/')
+    expect(await card('Passenger Rides').findByText('Temporarily unavailable')).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: 'Book a Ride' })).not.toBeInTheDocument()
+  })
+
+  it('does not call a service available before the platform has said so', async () => {
+    answerApi({})
+    await open('/')
+    expect(card('Passenger Rides').getByText('Checking availability…')).toBeInTheDocument()
+    expect(card('Passenger Rides').queryByRole('link')).not.toBeInTheDocument()
+    // Without an answer the button still leads on, because the server has the last word.
+    expect(await card('Passenger Rides').findByRole('link', { name: 'Book a Ride' })).toBeInTheDocument()
+    expect(screen.queryByText('Available')).not.toBeInTheDocument()
   })
 
   it('shows contact details only when they are set', async () => {
