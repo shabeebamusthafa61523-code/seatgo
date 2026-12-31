@@ -11,6 +11,8 @@ import type {
   DriverDocument,
   Page,
   PageQuery,
+  PlatformSettings,
+  PlatformSettingsPatch,
   UserStatus,
 } from '@/types/admin'
 import type { DriverProfile } from '@/types/driver'
@@ -66,4 +68,10 @@ export async function setUserStatus({
 
 export async function cancelRide({ id, reason }: { id: string; reason: string }) {
   return (await api.post<AdminRideDetails>(`/admin/rides/${id}/cancel`, { reason })).data
+}
+
+export const getSettings = () => get<PlatformSettings>('settings')
+
+export async function updateSettings(patch: PlatformSettingsPatch) {
+  return (await api.patch<PlatformSettings>('/admin/settings', patch)).data
 }

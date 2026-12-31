@@ -59,6 +59,7 @@ export function DriverProfilePage() {
               <VehiclesCard vehicles={vehicles.data} />
               <ReviewsCard profile={profile.data} />
               <PasswordCard />
+              <RoleSwitchLink to="goods" />
               <RoleSwitchLink to="passenger" />
               <SignOutButton />
             </div>

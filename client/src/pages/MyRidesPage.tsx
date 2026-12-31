@@ -7,6 +7,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { SkeletonList } from '@/components/ui/Skeleton'
 import { ErrorState, StateMessage } from '@/components/ui/StateMessage'
 import { useBookings } from '@/hooks/useBookings'
+import { RIDES_PATH } from '@/data/services'
 import { PageContainer } from '@/layouts/PageContainer'
 import { toTimestamp } from '@/lib/date'
 import type { Booking, BookingStatus } from '@/types/booking'
@@ -72,7 +73,7 @@ export function MyRidesPage() {
         <ErrorState error={error} onRetry={refetch} />
       ) : !bookings?.length ? (
         <StateMessage {...EMPTY[tab]}>
-          <ButtonLink to="/">Find a ride</ButtonLink>
+          <ButtonLink to={RIDES_PATH}>Find a ride</ButtonLink>
         </StateMessage>
       ) : (
         <div className="space-y-4">

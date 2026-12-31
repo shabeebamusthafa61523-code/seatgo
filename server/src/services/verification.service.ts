@@ -4,6 +4,7 @@ import {
   type DriverDocumentDocument,
 } from '../models/DriverDocument.js'
 import { DriverProfileModel, type DriverProfileDocument } from '../models/DriverProfile.js'
+import { GoodsVehicleModel } from '../models/GoodsVehicle.js'
 import { StoredFileModel } from '../models/StoredFile.js'
 import { UserModel } from '../models/User.js'
 import { VehicleModel } from '../models/Vehicle.js'
@@ -34,8 +35,9 @@ export function toDocumentView(document: DriverDocumentDocument) {
   }
 }
 
+/** Papers of goods vehicles are listed with those vehicles instead. */
 export async function listDocuments(driver: string) {
-  const documents = await DriverDocumentModel.find({ driver }).sort({ createdAt: -1 })
+  const documents = await DriverDocumentModel.find({ driver, goodsVehicle: null }).sort({ createdAt: -1 })
   return documents.map(toDocumentView)
 }
 
@@ -106,7 +108,12 @@ async function assertDocuments(
 
   const vehicleReady = onlyApproved
     ? await VehicleModel.exists({ driver, isApproved: true })
-    : await DriverDocumentModel.exists({ driver, status, kind: 'vehicle_registration' })
+    : await DriverDocumentModel.exists({
+        driver,
+        status,
+        kind: 'vehicle_registration',
+        goodsVehicle: null,
+      })
   if (!vehicleReady) throw new AppError(409, 'A vehicle registration document is needed')
 }
 
@@ -153,12 +160,20 @@ export async function reviewDocument(adminId: string, id: string, input: ReviewD
       }
       if (document.kind === 'vehicle_registration') {
         // Matches only while the vehicle still has the number plate on the document.
-        const { matchedCount } = await VehicleModel.updateOne(
-          { _id: document.vehicle, registration: document.documentNumber },
-          { isApproved: true },
-          { session },
-        )
-        if (!matchedCount) throw new AppError(409, 'The vehicle’s registration number has changed')
+        const isCurrent = document.goodsVehicle
+          ? // A goods vehicle is approved as a whole, in goodsAdmin.service.
+            await GoodsVehicleModel.exists({
+              _id: document.goodsVehicle,
+              registration: document.documentNumber,
+            }).session(session)
+          : (
+              await VehicleModel.updateOne(
+                { _id: document.vehicle, registration: document.documentNumber },
+                { isApproved: true },
+                { session },
+              )
+            ).matchedCount
+        if (!isCurrent) throw new AppError(409, 'The vehicle’s registration number has changed')
       }
     }
 
@@ -191,7 +206,7 @@ export async function reviewDocument(adminId: string, id: string, input: ReviewD
               kind: 'account',
               title: `Your ${name} document was not accepted`,
               body: reason,
-              link: '/driver/profile',
+              link: document.goodsVehicle ? `/driver/goods/vehicles/${document.goodsVehicle}` : '/driver/profile',
             },
           ],
       session,

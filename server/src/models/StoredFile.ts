@@ -6,6 +6,16 @@ export const FILE_PURPOSES = [
   'driving_licence',
   'vehicle_registration',
   'insurance',
+  'permit',
+  'goods_photo',
+  'delivery_proof',
+  'assistance_photo',
+  'assistance_document',
+  'rental_vehicle_photo',
+  'rental_document',
+  'condition_photo',
+  'damage_photo',
+  'renter_identity',
 ] as const
 export type FilePurpose = (typeof FILE_PURPOSES)[number]
 
@@ -13,6 +23,27 @@ export const PRIVATE_PURPOSES: ReadonlySet<FilePurpose> = new Set([
   'driving_licence',
   'vehicle_registration',
   'insurance',
+  'permit',
+  'goods_photo',
+  'delivery_proof',
+  'assistance_photo',
+  'assistance_document',
+  'rental_document',
+  'condition_photo',
+  'damage_photo',
+  'renter_identity',
+])
+
+/** Images only, with the smaller size limit. Separate from who may see them. */
+export const PHOTO_PURPOSES: ReadonlySet<FilePurpose> = new Set([
+  'profile_photo',
+  'vehicle_photo',
+  'goods_photo',
+  'delivery_proof',
+  'assistance_photo',
+  'rental_vehicle_photo',
+  'condition_photo',
+  'damage_photo',
 ])
 
 export const FILE_STATUSES = ['active', 'deleted'] as const
@@ -36,6 +67,8 @@ export interface StoredFile {
   status: FileStatus
   retentionDays?: number
   retainUntil?: Date
+  /** Prevents retention purge from deleting active approvals or dispute evidence. */
+  holdReason?: string
   deletedAt?: Date
   createdAt: Date
   updatedAt: Date
@@ -59,6 +92,7 @@ const storedFileSchema = new Schema<StoredFile>(
     status: { type: String, enum: FILE_STATUSES, default: 'active', required: true },
     retentionDays: { type: Number, min: 1 },
     retainUntil: Date,
+    holdReason: { type: String, trim: true, maxlength: 200 },
     deletedAt: Date,
   },
   { timestamps: true },

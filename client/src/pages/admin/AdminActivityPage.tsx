@@ -15,6 +15,7 @@ const ACTIONS: Record<AuditEntry['action'], { label: string; path: string }> = {
   'user.suspended': { label: 'Suspended an account', path: 'users' },
   'user.reactivated': { label: 'Reactivated an account', path: 'users' },
   'ride.cancelled': { label: 'Cancelled a ride', path: 'rides' },
+  'platform_settings.updated': { label: 'Updated platform settings', path: 'settings' },
 }
 
 export function AdminActivityPage() {
@@ -33,13 +34,23 @@ export function AdminActivityPage() {
         empty="Decisions made by admins will appear here."
         onPage={(page) => params.set({ page: String(page) })}
       >
-        {({ action, summary, reason, adminName, targetId, createdAt }) => (
-          <AdminRow
-            to={`/admin/${ACTIONS[action].path}/${targetId}`}
-            title={`${ACTIONS[action].label}: ${summary}`}
-            body={`${adminName}, ${formatTimeAgo(createdAt)}${reason ? `. ${reason}` : ''}`}
-          />
-        )}
+        {({ action, summary, reason, adminName, targetId, createdAt }) => {
+          const meta = ACTIONS[action]
+          const to =
+            action === 'platform_settings.updated'
+              ? '/admin/settings'
+              : meta
+                ? `/admin/${meta.path}/${targetId}`
+                : '/admin'
+          const label = meta ? meta.label : action.replace(/[._]/g, ' ')
+          return (
+            <AdminRow
+              to={to}
+              title={`${label}: ${summary}`}
+              body={`${adminName}, ${formatTimeAgo(createdAt)}${reason ? `. ${reason}` : ''}`}
+            />
+          )
+        }}
       </AdminList>
     </PageContainer>
   )

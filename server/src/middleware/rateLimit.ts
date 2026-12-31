@@ -21,6 +21,11 @@ export const registerLimiter = createLimiter(10)
 export const refreshLimiter = createLimiter(100)
 export const adminPinLimiter = createLimiter(20, { skipSuccessfulRequests: true })
 
+/** Bookings, quotes and complaints, counted by account. Use after requireAuth. */
+export const goodsWriteLimiter = createLimiter(60, {
+  keyGenerator: (req) => `goods:${currentUserId(req)}`,
+})
+
 /** Counts failed sign-ins only: by address, and by account to slow down spread-out guessing. */
 export const loginLimiters = [
   createLimiter(20, { skipSuccessfulRequests: true }),

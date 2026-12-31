@@ -9,7 +9,7 @@ const BASE =
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-primary text-white hover:bg-primary-dark',
-  secondary: 'bg-mint text-primary-dark hover:bg-[#d9eee4]',
+  secondary: 'bg-mint text-primary-dark hover:bg-mint-dark',
   accent: 'bg-accent text-ink hover:bg-[#f7b15c]',
   danger: 'bg-danger-soft text-danger hover:bg-[#fadbd8]',
 }

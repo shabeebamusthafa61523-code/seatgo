@@ -1,12 +1,13 @@
-import { CarFront, ChevronRight, Ticket } from 'lucide-react'
+import { CarFront, ChevronRight, Ticket, Truck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 const TARGETS = {
   driver: { path: '/driver', icon: CarFront, title: 'Drive with SeatGo', body: 'Open the driver app' },
   passenger: { path: '/', icon: Ticket, title: 'Travel with SeatGo', body: 'Open the passenger app' },
+  goods: { path: '/driver/goods', icon: Truck, title: 'Goods transport', body: 'Carry goods with your own vehicle' },
 }
 
-/** Moves between the passenger and driver sides of the app. */
+/** Moves between the passenger, driver and goods transport sides of the app. */
 export function RoleSwitchLink({ to }: { to: keyof typeof TARGETS }) {
   const { path, icon: Icon, title, body } = TARGETS[to]
   return (

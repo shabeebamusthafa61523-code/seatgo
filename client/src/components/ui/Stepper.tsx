@@ -8,7 +8,7 @@ interface StepperProps {
 }
 
 const BUTTON =
-  'grid size-12 place-items-center rounded-xl bg-mint text-primary-dark transition hover:bg-[#d9eee4] disabled:opacity-40'
+  'grid size-12 place-items-center rounded-xl bg-mint text-primary-dark transition hover:bg-mint-dark disabled:opacity-40'
 
 export function Stepper({ label, value, max, onChange }: StepperProps) {
   return (

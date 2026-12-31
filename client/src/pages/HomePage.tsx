@@ -1,178 +1,140 @@
-import { Bell, CarTaxiFront, ChevronRight, History } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
-import { KeralaScene } from '@/components/brand/KeralaScene'
-import { Logo } from '@/components/brand/Logo'
-import { NearbyTaxiCard } from '@/components/rides/NearbyTaxiCard'
-import { RouteCard } from '@/components/rides/RouteCard'
-import { SearchForm } from '@/components/search/SearchForm'
-import { Section } from '@/components/ui/Section'
-import { SkeletonList } from '@/components/ui/Skeleton'
-import { ErrorState, StateMessage } from '@/components/ui/StateMessage'
-import { UnreadBadge } from '@/components/UnreadBadge'
-import { getPlace } from '@/data/places'
-import { POPULAR_ROUTES } from '@/data/routes'
-import { useNearbyRides } from '@/hooks/useRides'
-import { defaultSearchDate, getGreeting } from '@/lib/date'
-import { buildSearchPath } from '@/lib/search'
-import { useAuthStore } from '@/stores/auth.store'
-import { useSearchStore } from '@/stores/search.store'
-import type { PlaceId, SearchQuery } from '@/types/ride'
+import { Footer } from '@/components/home/Footer'
+import { MobilityScene } from '@/components/home/MobilityScene'
+import { SafetySection } from '@/components/home/SafetySection'
+import { ServiceShowcase } from '@/components/home/ServiceShowcase'
+import { ButtonLink } from '@/components/ui/Button'
+import { isAvailable } from '@/config/services'
+import { RIDES_PATH, SERVICES } from '@/data/services'
 
-const TEXT_ACTION =
-  '-my-2 -mr-2 flex min-h-11 shrink-0 items-center px-2 text-sm font-bold text-primary-dark hover:underline'
+const HEADING = 'text-3xl font-extrabold tracking-tight text-balance lg:text-4xl'
+const ON_DARK = 'min-h-14 px-7 text-base focus-visible:outline-white'
+
+const REASONS = [
+  ['Several services, one account', 'Book a seat for yourself and a truck for your furniture with the same sign-in.'],
+  ['Booking in a few steps', 'Choose where and when, see your options, and send your request.'],
+  ['Checked drivers', 'SeatGo verifies drivers for rides and for goods before they can take a booking.'],
+  ['Prices before you commit', 'Fares per seat are shown up front. For goods, you see the agreed price or choose a quote.'],
+  ['Bookings you can manage', 'Follow, change your mind or cancel in one place, with a notification for every update.'],
+] as const
+
+const STEPS = [
+  ['Choose a service', 'A seat for you, or a vehicle for your goods.'],
+  ['Enter the details', 'Tell us where, when and what you need.'],
+  ['Get confirmed', 'A driver accepts, and you both get the details.'],
+  ['Go, then pay', 'You pay the driver directly. SeatGo does not take payments yet.'],
+] as const
+
+function describeAvailability() {
+  const soon = SERVICES.filter(({ id }) => !isAvailable(id)).map(({ name }) => name)
+  return soon.length === 0
+    ? 'Choose what you need. All four services are open.'
+    : `Choose what you need. ${soon.join(' and ')} ${soon.length === 1 ? 'is' : 'are'} coming soon.`
+}
 
 export function HomePage() {
-  const from = useSearchStore((state) => state.draft.from)
-
   return (
     <>
       <Hero />
-      <div className="mx-auto mt-8 grid max-w-6xl gap-8 px-4 sm:px-6 lg:mt-12 lg:grid-cols-2 lg:gap-x-10">
-        <RecentSearches />
-        <NearbyTaxis from={from ?? 'perinthalmanna'} />
-        <PopularRoutes />
-      </div>
+
+      <section
+        id="services"
+        aria-labelledby="services-title"
+        className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-14 sm:px-6 lg:pt-20"
+      >
+        <h2 id="services-title" className={HEADING}>
+          One Platform for Every Transportation Need.
+        </h2>
+        <p className="mt-3 mb-8 max-w-xl text-lg text-muted">
+          {describeAvailability()}
+        </p>
+        <ServiceShowcase />
+      </section>
+
+      <section
+        aria-labelledby="why-title"
+        className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_1.5fr] lg:gap-16 lg:py-24"
+      >
+        <h2 id="why-title" className={HEADING}>
+          Why choose SeatGo?
+        </h2>
+        <dl className="divide-y divide-line border-y border-line">
+          {REASONS.map(([title, body]) => (
+            <div key={title} className="grid gap-1 py-5 sm:grid-cols-[1fr_1.4fr] sm:gap-6">
+              <dt className="font-bold">{title}</dt>
+              <dd className="text-muted">{body}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <SafetySection />
+
+      <section aria-labelledby="how-title" className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 lg:pt-24">
+        <h2 id="how-title" className={HEADING}>
+          How SeatGo works
+        </h2>
+        <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map(([title, body], index) => (
+            <li key={title} className="border-t-4 border-primary pt-4">
+              <span className="text-sm font-bold text-primary-dark">Step {index + 1}</span>
+              <h3 className="mt-1 text-lg font-bold">{title}</h3>
+              <p className="mt-1 text-muted">{body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby="start-title" className="mx-auto mt-16 max-w-6xl px-4 sm:px-6 lg:mt-24">
+        <div className="flex flex-col gap-6 rounded-3xl bg-accent p-6 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
+          <h2 id="start-title" className="max-w-md text-3xl font-extrabold tracking-tight text-balance text-ink">
+            What do you need to move today?
+          </h2>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <ButtonLink to={RIDES_PATH} className="min-h-14 bg-primary-deep px-7 text-base">
+              Book a Ride
+            </ButtonLink>
+            <ButtonLink to="/goods/new" variant="secondary" className="min-h-14 bg-white px-7 text-base">
+              Transport Goods
+            </ButtonLink>
+          </div>
+        </div>
+      </section>
+
+      <Footer />
     </>
   )
 }
 
 function Hero() {
-  const navigate = useNavigate()
-  const name = useAuthStore((state) => state.user?.name)
-  const { draft, setDraft, addRecent } = useSearchStore()
-
-  function search(query: SearchQuery) {
-    addRecent(query)
-    void navigate(buildSearchPath(query))
-  }
-
   return (
-    <div className="relative">
-      <div className="absolute inset-x-0 top-0 isolate h-[336px] overflow-hidden rounded-b-[28px] bg-linear-to-b from-primary-dark to-primary after:absolute after:inset-x-0 after:bottom-0 after:h-10 after:bg-primary-deep lg:h-full lg:rounded-none">
-        <KeralaScene className="absolute inset-x-0 bottom-9 z-10 h-[150px] w-full lg:bottom-0 lg:h-[240px]" />
-      </div>
-      <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_440px] lg:gap-16 lg:pt-14 lg:pb-16">
-        <div className="h-[290px] pt-4 text-white lg:h-auto lg:pt-6">
-          <div className="flex items-center justify-between md:hidden">
-            <Logo onDark />
-            <Link
-              to="/notifications"
-              aria-label="Notifications"
-              className="grid size-12 place-items-center rounded-xl bg-white/12"
+    <section aria-labelledby="hero-title" className="overflow-hidden bg-primary-deep text-white">
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 pt-9 pb-7 sm:px-6 sm:pt-14 sm:pb-4 lg:grid-cols-[1.35fr_1fr] lg:items-end lg:gap-12 lg:pt-20">
+        <h1
+          id="hero-title"
+          className="text-[44px] leading-[1.02] font-extrabold tracking-[-0.035em] sm:text-7xl lg:text-[88px]"
+        >
+          More Than <br />
+          Just <span className="text-accent">Rides.</span>
+        </h1>
+        <div className="lg:pb-2">
+          <p className="max-w-lg text-lg text-white/90">
+            From everyday journeys and goods transportation to roadside assistance and vehicle rentals,
+            everything you need to move is now in one place.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 min-[420px]:flex-row">
+            <ButtonLink to="/#services" variant="accent" className={ON_DARK}>
+              Explore Services
+            </ButtonLink>
+            <ButtonLink
+              to={RIDES_PATH}
+              className={`${ON_DARK} bg-transparent ring-2 ring-white/50 ring-inset hover:bg-white/10`}
             >
-              <span className="relative">
-                <Bell className="size-[22px]" aria-hidden />
-                <UnreadBadge />
-              </span>
-            </Link>
+              Book a Ride
+            </ButtonLink>
           </div>
-          <p className="mt-5 font-medium text-white/90 lg:text-lg">
-            {getGreeting()}
-            {name && `, ${name.split(' ')[0]}`}
-          </p>
-          <h1 className="mt-0.5 max-w-md text-[26px] leading-[1.15] font-extrabold tracking-tight text-balance lg:mt-3 lg:text-5xl">
-            Every seat has a destination.
-          </h1>
-          <p className="mt-4 hidden max-w-sm text-lg text-white/90 lg:block">
-            Share a taxi between Kerala’s towns and pay only for your seat.
-          </p>
-        </div>
-        <div className="rounded-[20px] bg-white p-4 shadow-raised sm:p-6 md:mx-auto md:w-full md:max-w-xl">
-          <h2 className="sr-only">Search for a shared ride</h2>
-          <SearchForm value={draft} onChange={setDraft} onSearch={search} />
         </div>
       </div>
-    </div>
-  )
-}
-
-function RecentSearches() {
-  const { recent, draft, clearRecent } = useSearchStore()
-
-  return (
-    <div className="lg:col-span-2">
-      <Section
-        title="Recent searches"
-        action={
-          recent.length > 0 && (
-            <button type="button" onClick={clearRecent} className={TEXT_ACTION}>
-              Clear
-            </button>
-          )
-        }
-      >
-        {recent.length === 0 ? (
-          <p className="text-sm text-muted">Routes you search will appear here.</p>
-        ) : (
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {recent.map(({ from, to }) => (
-              <li key={`${from}-${to}`}>
-                <Link
-                  to={buildSearchPath({
-                    from,
-                    to,
-                    date: defaultSearchDate(),
-                    passengers: draft.passengers,
-                  })}
-                  className="flex min-h-12 items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-semibold transition hover:border-primary"
-                >
-                  <History className="size-4 shrink-0 text-muted" aria-hidden />
-                  <span className="min-w-0 flex-1 truncate">
-                    {getPlace(from).name} to {getPlace(to).name}
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-    </div>
-  )
-}
-
-function NearbyTaxis({ from }: { from: PlaceId }) {
-  const { data, isPending, error, refetch } = useNearbyRides(from)
-
-  return (
-    <Section title="Nearby taxis" description={`Leaving ${getPlace(from).name} next`}>
-      {isPending ? (
-        <SkeletonList count={4} itemClassName="h-[104px]" />
-      ) : error ? (
-        <ErrorState error={error} onRetry={refetch} />
-      ) : data.length === 0 ? (
-        <StateMessage
-          icon={CarTaxiFront}
-          title="No taxis nearby"
-          body="Choose a different starting point to see more taxis."
-        />
-      ) : (
-        <div className="space-y-3">
-          {data.map((ride) => (
-            <NearbyTaxiCard key={ride.id} ride={ride} />
-          ))}
-        </div>
-      )}
-    </Section>
-  )
-}
-
-function PopularRoutes() {
-  return (
-    <Section
-      title="Popular routes"
-      description="Estimated fare per seat"
-      action={
-        <Link to="/explore" className={TEXT_ACTION}>
-          See all
-        </Link>
-      }
-    >
-      <div className="space-y-3">
-        {POPULAR_ROUTES.slice(0, 5).map((route) => (
-          <RouteCard key={`${route.from}-${route.to}`} route={route} />
-        ))}
-      </div>
-    </Section>
+      <MobilityScene />
+    </section>
   )
 }

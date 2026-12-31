@@ -8,6 +8,7 @@
   --color-primary-dark: #066548;
   --color-primary-deep: #044a36;
   --color-mint: #e8f5ef;
+  --color-mint-dark: #d9eee4;
   --color-canvas: #f8faf9;
   --color-ink: #202824;
   --color-muted: #5a6761;
@@ -36,6 +37,29 @@
       transform: translateY(32px);
     }
   }
+}
+
+/* Each service has its own colour. The shared menu, outside these areas, stays SeatGo green. */
+[data-service='goods'] {
+  --color-primary: #8f4e0a;
+  --color-primary-dark: #6f3c06;
+  --color-primary-deep: #4d2a04;
+  --color-mint: #fbf1e3;
+  --color-mint-dark: #f4e2c8;
+}
+[data-service='assistance'] {
+  --color-primary: #1d5fbf;
+  --color-primary-dark: #154a97;
+  --color-primary-deep: #0e3269;
+  --color-mint: #e9f1fc;
+  --color-mint-dark: #d5e4f9;
+}
+[data-service='rental'] {
+  --color-primary: #6b3fa0;
+  --color-primary-dark: #532f7f;
+  --color-primary-deep: #391f59;
+  --color-mint: #f2ecf9;
+  --color-mint-dark: #e4d9f2;
 }
 
 @layer base {

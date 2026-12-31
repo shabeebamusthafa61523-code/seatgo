@@ -1,15 +1,32 @@
-import { Schema, model, type Types } from 'mongoose'
+import { Schema, model, type HydratedDocument, type Types } from 'mongoose'
 
-/** Schema only. Endpoints come with the support phase. */
+export const COMPLAINT_CATEGORIES = [
+  'safety',
+  'behaviour',
+  'vehicle',
+  'fare',
+  'goods_damage',
+  'delivery',
+  'damage',
+  'service',
+  'other',
+] as const
+export const COMPLAINT_STATUSES = ['open', 'in_review', 'resolved', 'dismissed'] as const
+
+/** Used by goods transport, assistance and rental. Endpoints for rides come with the support phase. */
 export interface Complaint {
   reporter: Types.ObjectId
   against?: Types.ObjectId
   booking?: Types.ObjectId
-  category: 'safety' | 'behaviour' | 'vehicle' | 'fare' | 'other'
+  goodsBooking?: Types.ObjectId
+  assistanceRequest?: Types.ObjectId
+  rentalBooking?: Types.ObjectId
+  category: (typeof COMPLAINT_CATEGORIES)[number]
   description: string
-  status: 'open' | 'in_review' | 'resolved' | 'dismissed'
+  status: (typeof COMPLAINT_STATUSES)[number]
   resolution?: string
   handledBy?: Types.ObjectId
+  createdAt: Date
 }
 
 const complaintSchema = new Schema<Complaint>(
@@ -17,13 +34,16 @@ const complaintSchema = new Schema<Complaint>(
     reporter: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     against: { type: Schema.Types.ObjectId, ref: 'User' },
     booking: { type: Schema.Types.ObjectId, ref: 'Booking' },
+    goodsBooking: { type: Schema.Types.ObjectId, ref: 'GoodsBooking' },
+    assistanceRequest: { type: Schema.Types.ObjectId, ref: 'AssistanceRequest' },
+    rentalBooking: { type: Schema.Types.ObjectId, ref: 'RentalBooking' },
     category: {
       type: String,
-      enum: ['safety', 'behaviour', 'vehicle', 'fare', 'other'],
+      enum: COMPLAINT_CATEGORIES,
       required: true,
     },
     description: { type: String, required: true, trim: true, maxlength: 2000 },
-    status: { type: String, enum: ['open', 'in_review', 'resolved', 'dismissed'], default: 'open' },
+    status: { type: String, enum: COMPLAINT_STATUSES, default: 'open' },
     resolution: { type: String, maxlength: 2000 },
     handledBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },
@@ -33,5 +53,40 @@ const complaintSchema = new Schema<Complaint>(
 complaintSchema.index({ status: 1, createdAt: 1 })
 complaintSchema.index({ reporter: 1, createdAt: -1 })
 complaintSchema.index({ against: 1, createdAt: -1 })
+// One unfinished complaint per person and goods booking.
+complaintSchema.index(
+  { goodsBooking: 1, reporter: 1 },
+  {
+    name: 'one_open_goods_complaint',
+    unique: true,
+    partialFilterExpression: {
+      goodsBooking: { $exists: true },
+      status: { $in: ['open', 'in_review'] },
+    },
+  },
+)
+complaintSchema.index(
+  { assistanceRequest: 1, reporter: 1 },
+  {
+    name: 'one_open_assistance_complaint',
+    unique: true,
+    partialFilterExpression: {
+      assistanceRequest: { $exists: true },
+      status: { $in: ['open', 'in_review'] },
+    },
+  },
+)
+complaintSchema.index(
+  { rentalBooking: 1, reporter: 1 },
+  {
+    name: 'one_open_rental_complaint',
+    unique: true,
+    partialFilterExpression: {
+      rentalBooking: { $exists: true },
+      status: { $in: ['open', 'in_review'] },
+    },
+  },
+)
 
+export type ComplaintDocument = HydratedDocument<Complaint>
 export const ComplaintModel = model<Complaint>('Complaint', complaintSchema)

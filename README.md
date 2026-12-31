@@ -56,8 +56,9 @@ Health check: <http://localhost:5000/api/health>
 | `npm run lint`      | ESLint                       | ESLint                  |
 | `npm run preview`   | Serve the build              | -                       |
 | `npm start`         | -                            | Run the build           |
-| `npm test`          | -                            | API tests               |
+| `npm test`          | Component tests              | API tests               |
 | `npm run create-admin` | -                         | Create an admin account |
+| `npm run add-goods-categories` | -                 | Add the six starting goods vehicle categories |
 | `npm run migrate:optional-email` | -               | Check or migrate the email index |
 
 ## Environment variables
@@ -111,6 +112,45 @@ an HTTP-only cookie, so browser requests to `/auth` need `withCredentials: true`
 | `/admin/drivers`, `/:id`, `/:id/verification` | GET, PATCH   | admin     | Review drivers                               |
 | `/admin/documents/:id`                    | PATCH            | admin     | Approve or reject a document                 |
 | `/admin/users`, `/:id/status`             | GET, PATCH       | admin     | Suspend or restore an account                |
+
+### Goods transport
+
+The API only: there are no screens for it yet.
+
+| Path                                                  | Methods          | Who       | Purpose                                   |
+| ----------------------------------------------------- | ---------------- | --------- | ----------------------------------------- |
+| `/goods/categories`, `/goods/estimate`                | GET, POST        | passenger | Vehicle types, and a price if one is known |
+| `/goods/bookings`, `/:code`                           | GET, POST        | passenger | Own goods bookings                        |
+| `/goods/bookings/:code/cancel` `confirm-receipt`      | POST             | passenger |                                           |
+| `/goods/bookings/:code/quotes`, `/:quoteId/select`    | GET, POST        | passenger | Compare quotes and choose one             |
+| `/goods/bookings/:code/complaints`                    | GET, POST        | passenger |                                           |
+| `/goods/bookings/:code/files/:fileId`                 | GET              | passenger | Temporary link to a photo                 |
+| `/driver/goods/profile`                               | GET, POST, PATCH | driver    | Register, operating areas                 |
+| `/driver/goods/availability` `verification`           | PUT, POST        | driver    |                                           |
+| `/driver/goods/vehicles`, `/:id`                      | GET, POST, PUT, DELETE | driver |                                        |
+| `/driver/goods/documents`                             | GET, POST        | driver    | Vehicle papers, uploaded files only       |
+| `/driver/goods/requests`, `/:code`                    | GET              | driver    | Requests that suit area and vehicle       |
+| `/driver/goods/requests/:code/accept` `decline`       | POST             | driver    |                                           |
+| `/driver/goods/requests/:code/quote`                  | POST, DELETE     | driver    | Send, replace or withdraw a quote         |
+| `/driver/goods/jobs`, `/:code`                        | GET              | driver    |                                           |
+| `/driver/goods/jobs/:code/status` `proof` `cancel`    | POST             | driver    |                                           |
+| `/driver/goods/files/:code/:fileId`                   | GET              | driver    | Temporary link to a photo                 |
+| `/admin/goods/stats` `audit`                          | GET              | admin     |                                           |
+| `/admin/goods/categories`, `/:key`                    | GET, POST, PATCH | admin     | Vehicle types, load limits and prices     |
+| `/admin/goods/bookings`, `/:code`, `/:code/cancel` `deliver` `complete` | GET, POST | admin    |                                           |
+| `/admin/goods/bookings/:code/files/:fileId`           | GET              | admin     | Temporary link to a photo, audited        |
+| `/admin/goods/providers`, `/:id`, `/:id/verification` `suspension` | GET, PATCH | admin |                                      |
+| `/admin/goods/vehicles`, `/:id`                       | GET, PATCH       | admin     |                                           |
+| `/admin/goods/complaints`, `/:id`                     | GET, PATCH       | admin     |                                           |
+
+A driver marks goods as delivered with a photo, or with the 6-digit code that the customer sees while the
+goods are on the way, so a failed upload never blocks a delivery. An admin can settle the rest. A driver who
+gives up a job before pickup returns it to other drivers; after pickup only an admin can stop it.
+
+Drivers register at `/driver/goods`, reached from their profile.
+
+Vehicle categories are kept in the database. `npm run add-goods-categories` adds the first six, without
+prices, to the database in `MONGODB_URI`. Until an admin sets prices, bookings need quotes.
 
 Socket.IO needs `auth: { token }` and sends a `notification` event for each new notification.
 

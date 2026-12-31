@@ -4,6 +4,7 @@ import {
   type Notification,
   type NotificationDocument,
 } from '../models/Notification.js'
+import { UserModel } from '../models/User.js'
 import { emitToUser } from '../sockets/index.js'
 
 export type NewNotification = Omit<Notification, 'createdAt' | 'readAt' | 'kind'> &
@@ -37,7 +38,15 @@ export function pushNotifications(notifications: NotificationDocument[]): void {
 }
 
 export async function notify(items: NewNotification[]): Promise<void> {
+  if (items.length === 0) return
   pushNotifications(await saveNotifications(items))
+}
+
+/** Sends a notification to every active admin account. */
+export async function notifyAdmins(item: Omit<NewNotification, 'user'>): Promise<void> {
+  const admins = await UserModel.find({ roles: 'admin', status: 'active' }).select('_id')
+  if (admins.length === 0) return
+  await notify(admins.map((admin) => ({ ...item, user: admin._id })))
 }
 
 export async function listNotifications(user: string) {

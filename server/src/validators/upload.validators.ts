@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { FILE_PURPOSES } from '../models/StoredFile.js'
+import { FILE_PURPOSES, PHOTO_PURPOSES } from '../models/StoredFile.js'
 import { objectId } from './common.js'
 
 export const PHOTO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
@@ -16,16 +16,14 @@ export const signUploadSchema = z
   })
   .refine(
     ({ purpose, mimeType }) =>
-      purpose === 'profile_photo' || purpose === 'vehicle_photo'
+      PHOTO_PURPOSES.has(purpose)
         ? (PHOTO_MIME_TYPES as readonly string[]).includes(mimeType)
         : true,
     { path: ['mimeType'], message: 'Photos must be JPEG, PNG or WebP images' },
   )
   .refine(
     ({ purpose, bytes }) =>
-      purpose === 'profile_photo' || purpose === 'vehicle_photo'
-        ? bytes <= 5 * 1024 * 1024
-        : bytes <= 10 * 1024 * 1024,
+      bytes <= (PHOTO_PURPOSES.has(purpose) ? 5 : 10) * 1024 * 1024,
     { path: ['bytes'], message: 'File exceeds the maximum allowed size' },
   )
 export type SignUploadInput = z.output<typeof signUploadSchema>

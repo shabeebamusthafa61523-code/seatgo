@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CalendarClock, ChevronRight, Inbox, Navigation, Plus } from 'lucide-react'
+import { CalendarClock, ChevronRight, Inbox, KeyRound, Navigation, Plus, Truck, Wrench } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { KeralaScene } from '@/components/brand/KeralaScene'
 import { Logo } from '@/components/brand/Logo'
@@ -172,6 +172,35 @@ function Overview({ rides, requests }: { rides: DriverRide[]; requests: BookingR
           )}
         </Section>
       </div>
+
+      <Section title="Other SeatGo services">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Link
+            to="/driver/goods"
+            className="flex min-h-14 items-center gap-3 rounded-card bg-white p-4 font-bold shadow-card transition hover:shadow-raised"
+          >
+            <Truck className="size-5 shrink-0 text-primary" aria-hidden />
+            <span className="flex-1">Goods Transport</span>
+            <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+          </Link>
+          <Link
+            to="/assistance/provider"
+            className="flex min-h-14 items-center gap-3 rounded-card bg-white p-4 font-bold shadow-card transition hover:shadow-raised"
+          >
+            <Wrench className="size-5 shrink-0 text-primary" aria-hidden />
+            <span className="flex-1">Vehicle Assistance</span>
+            <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+          </Link>
+          <Link
+            to="/rental/operator"
+            className="flex min-h-14 items-center gap-3 rounded-card bg-white p-4 font-bold shadow-card transition hover:shadow-raised"
+          >
+            <KeyRound className="size-5 shrink-0 text-primary" aria-hidden />
+            <span className="flex-1">Vehicle Rental</span>
+            <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+          </Link>
+        </div>
+      </Section>
     </div>
   )
 }

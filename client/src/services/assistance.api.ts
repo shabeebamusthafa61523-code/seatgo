@@ -1,0 +1,108 @@
+import { defineEndpoint } from '@/services/contract'
+import type { Page } from '@/types/admin'
+import type * as A from '@/types/assistance'
+import type {
+  AdminComplaint,
+  AuditRecord,
+  ComplaintDecision,
+  ComplaintInput,
+  DocumentInput,
+  PageRequest,
+  PriceLine,
+  PublicReview,
+  ReportRow,
+  ReviewInput,
+  ServiceComplaint,
+  ServiceDocument,
+} from '@/types/service'
+
+const on = defineEndpoint('assistance')
+type TemporaryUrl = { url: string }
+
+/** What customers do. None of this exists in the API yet. */
+export const customerApi = {
+  services: on<A.AssistanceService[], { lat?: number; lng?: number }>('GET', '/assistance/services', 'Active services, and whether help is available near a place'),
+  vehicles: on<A.CustomerVehicle[]>('GET', '/assistance/vehicles', 'The customer’s saved vehicles'),
+  addVehicle: on<A.CustomerVehicle, A.CustomerVehicleInput>('POST', '/assistance/vehicles', 'Save a vehicle'),
+  removeVehicle: on<void>('DELETE', '/assistance/vehicles/:id', 'Remove a saved vehicle'),
+  estimate: on<A.AssistanceEstimate, A.AssistanceEstimateInput>('POST', '/assistance/estimate', 'Price before asking for help. Leaves the price out when none is set'),
+  requests: on<Page<A.AssistanceRequest>, PageRequest>('GET', '/assistance/requests', 'Own requests, newest first'),
+  create: on<A.AssistanceRequest, A.AssistanceInput>('POST', '/assistance/requests', 'Ask for help. One open request per customer'),
+  request: on<A.AssistanceRequest>('GET', '/assistance/requests/:code', 'One own request with its live state'),
+  cancel: on<A.AssistanceRequest, A.CancelAssistanceInput>('POST', '/assistance/requests/:code/cancel', 'Cancel. Always free for an emergency'),
+  escalate: on<A.AssistanceRequest>('POST', '/assistance/requests/:code/escalate', 'Ask SeatGo staff to step in'),
+  answerQuote: on<A.AssistanceRequest, { isAccepted: boolean }>('POST', '/assistance/requests/:code/quotes/:id/answer', 'Accept or decline a quote'),
+  answerExtra: on<A.AssistanceRequest, { isApproved: boolean }>('POST', '/assistance/requests/:code/extras/:id/answer', 'Approve or decline an extra charge'),
+  confirm: on<A.AssistanceRequest>('POST', '/assistance/requests/:code/confirm', 'Confirm that the work is done'),
+  review: on<A.AssistanceRequest, ReviewInput>('POST', '/assistance/requests/:code/review', 'Rate the provider, once'),
+  complain: on<ServiceComplaint, ComplaintInput>('POST', '/assistance/requests/:code/complaints', 'Send a complaint. One open at a time'),
+  file: on<TemporaryUrl>('GET', '/assistance/requests/:code/files/:id', 'Temporary link to a private photo of the request'),
+}
+
+/** What providers do. */
+export const providerApi = {
+  profile: on<A.AssistanceProvider>('GET', '/provider/assistance/profile', 'Own profile. 404 before registration'),
+  register: on<A.AssistanceProvider, A.AssistanceProviderInput>('POST', '/provider/assistance/profile', 'Register as a provider'),
+  updateProfile: on<A.AssistanceProvider, A.AssistanceProviderInput>('PUT', '/provider/assistance/profile', 'Change the profile'),
+  skills: on<{ key: string; name: string }[]>('GET', '/provider/assistance/skills', 'Skills a provider can ask approval for'),
+  setSkills: on<A.AssistanceProvider, { skills: string[] }>('PUT', '/provider/assistance/skills', 'Choose skills. New ones start unverified, kept ones stay as they are'),
+  requestVerification: on<A.AssistanceProvider>('POST', '/provider/assistance/verification', 'Send profile, skills and papers for checking'),
+  addDocument: on<ServiceDocument, DocumentInput>('POST', '/provider/assistance/documents', 'Send a paper of the provider'),
+  documentUrl: on<TemporaryUrl>('GET', '/provider/assistance/documents/:id/download', 'Temporary link to an own paper'),
+  setOnline: on<A.AssistanceProvider, { isOnline: boolean }>('PUT', '/provider/assistance/online', 'Go online or offline. Only verified providers can go online'),
+  sendPosition: on<void, { lat: number; lng: number; accuracyM: number }>('PUT', '/provider/assistance/location', 'Send the current position while online'),
+  dashboard: on<A.ProviderDashboard>('GET', '/provider/assistance/dashboard', 'Counts for the first screen'),
+  vehicles: on<A.AssistanceVehicle[]>('GET', '/provider/assistance/vehicles', 'Own service vehicles'),
+  addVehicle: on<A.AssistanceVehicle, A.AssistanceVehicleInput>('POST', '/provider/assistance/vehicles', 'Add a service vehicle'),
+  updateVehicle: on<A.AssistanceVehicle, A.AssistanceVehicleInput>('PUT', '/provider/assistance/vehicles/:id', 'Change a vehicle. It has to be approved again'),
+  removeVehicle: on<void>('DELETE', '/provider/assistance/vehicles/:id', 'Remove a vehicle'),
+  addVehicleDocument: on<ServiceDocument, DocumentInput>('POST', '/provider/assistance/vehicles/:id/documents', 'Send a paper of a vehicle'),
+  offers: on<A.DispatchOffer[]>('GET', '/provider/assistance/offers', 'Open offers, without the customer’s name, number or exact place'),
+  acceptOffer: on<A.AssistanceJob, { quote?: { lines: PriceLine[]; note?: string } }>('POST', '/provider/assistance/offers/:id/accept', 'Take an offer. Sends a quote when no price is set'),
+  declineOffer: on<void>('POST', '/provider/assistance/offers/:id/decline', 'Leave an offer to others'),
+  jobs: on<Page<A.AssistanceJob>, PageRequest>('GET', '/provider/assistance/jobs', 'Own jobs, newest first'),
+  job: on<A.AssistanceJob>('GET', '/provider/assistance/jobs/:code', 'One own job'),
+  setStatus: on<A.AssistanceJob, { status: 'en_route' | 'arrived' | 'loaded' | 'delivered' | 'completed' }>('POST', '/provider/assistance/jobs/:code/status', 'Move the job on'),
+  start: on<A.AssistanceJob, { startCode: string }>('POST', '/provider/assistance/jobs/:code/start', 'Start the work with the customer’s code'),
+  addExtra: on<A.AssistanceJob, { reason: string; lines: PriceLine[] }>('POST', '/provider/assistance/jobs/:code/extras', 'Ask the customer to approve an extra charge'),
+  addPhotos: on<A.AssistanceJob, { stage: 'before' | 'after'; photoIds: string[] }>('POST', '/provider/assistance/jobs/:code/photos', 'Add photos from before or after the work'),
+  giveUp: on<void, { reason: string }>('POST', '/provider/assistance/jobs/:code/cancel', 'Give up a job. The search starts again'),
+  jobFile: on<TemporaryUrl>('GET', '/provider/assistance/jobs/:code/files/:id', 'Temporary link to a photo of the job'),
+  earnings: on<A.AssistanceEarnings>('GET', '/provider/assistance/earnings', 'Totals and the latest finished jobs'),
+  reviews: on<Page<PublicReview>, PageRequest>('GET', '/provider/assistance/reviews', 'Ratings from customers'),
+  complain: on<ServiceComplaint, ComplaintInput>('POST', '/provider/assistance/jobs/:code/complaints', 'Complain about a customer or a job'),
+}
+
+/** What SeatGo staff do. Every change needs an entry in the audit log. */
+export const adminApi = {
+  stats: on<A.AssistanceStats>('GET', '/admin/assistance/stats', 'Numbers for the overview'),
+  board: on<A.DispatchBoard>('GET', '/admin/assistance/board', 'Every unfinished request and online provider'),
+  requests: on<Page<A.AssistanceRow>, PageRequest>('GET', '/admin/assistance/requests', 'All requests. Search by code or customer'),
+  request: on<A.AdminAssistanceRequest>('GET', '/admin/assistance/requests/:code', 'One request with offers and contact details'),
+  assign: on<A.AdminAssistanceRequest, { providerId: string; reason: string }>('POST', '/admin/assistance/requests/:code/assign', 'Assign a provider by hand'),
+  restart: on<A.AdminAssistanceRequest, { reason: string }>('POST', '/admin/assistance/requests/:code/dispatch', 'Start the search again'),
+  cancel: on<A.AdminAssistanceRequest, { reason: string }>('POST', '/admin/assistance/requests/:code/cancel', 'Cancel for the customer, without a charge'),
+  adjust: on<A.AdminAssistanceRequest, { lines: PriceLine[]; reason: string }>('POST', '/admin/assistance/requests/:code/adjust', 'Correct the price'),
+  file: on<TemporaryUrl>('GET', '/admin/assistance/requests/:code/files/:id', 'Temporary link to evidence. Each look is recorded'),
+  providers: on<Page<A.AssistanceProviderRow>, PageRequest>('GET', '/admin/assistance/providers', 'Providers, longest wait first'),
+  provider: on<A.AdminAssistanceProvider>('GET', '/admin/assistance/providers/:id', 'One provider with vehicles, papers and performance'),
+  decideProvider: on<A.AdminAssistanceProvider, A.SkillDecision>('PATCH', '/admin/assistance/providers/:id/verification', 'Verify or reject the provider'),
+  decideSkill: on<A.AdminAssistanceProvider, A.SkillDecision>('PATCH', '/admin/assistance/providers/:id/skills/:skill', 'Verify or reject one skill'),
+  suspend: on<A.AdminAssistanceProvider, A.SuspensionInput>('PATCH', '/admin/assistance/providers/:id/suspension', 'Suspend from assistance, or lift it'),
+  decideVehicle: on<A.AssistanceVehicle, A.VehicleDecision>('PATCH', '/admin/assistance/vehicles/:id', 'Approve or reject a vehicle and its equipment'),
+  decideDocument: on<ServiceDocument, { status: 'approved' } | { status: 'rejected'; reason: string }>('PATCH', '/admin/assistance/documents/:id', 'Approve or reject a paper'),
+  documentUrl: on<TemporaryUrl>('GET', '/admin/assistance/documents/:id/download', 'Temporary link to a paper. Each look is recorded'),
+  services: on<A.AdminAssistanceService[]>('GET', '/admin/assistance/services', 'Every service, also the hidden ones'),
+  addService: on<A.AdminAssistanceService, A.AdminAssistanceServiceInput & { key: string }>('POST', '/admin/assistance/services', 'Add a service'),
+  updateService: on<A.AdminAssistanceService, A.AdminAssistanceServiceInput>('PUT', '/admin/assistance/services/:key', 'Change a service and its price'),
+  areas: on<A.CoverageArea[]>('GET', '/admin/assistance/areas', 'Where the service is offered'),
+  addArea: on<A.CoverageArea, { name: string }>('POST', '/admin/assistance/areas', 'Add an area'),
+  updateArea: on<A.CoverageArea, { isActive: boolean }>('PATCH', '/admin/assistance/areas/:id', 'Open or close an area'),
+  settings: on<A.AssistanceSettings>('GET', '/admin/assistance/settings', 'Dispatch and cancellation rules'),
+  updateSettings: on<A.AssistanceSettings, A.AssistanceSettings>('PUT', '/admin/assistance/settings', 'Change the rules'),
+  complaints: on<Page<AdminComplaint>, PageRequest>('GET', '/admin/assistance/complaints', 'Complaints, oldest first'),
+  updateComplaint: on<AdminComplaint, ComplaintDecision>('PATCH', '/admin/assistance/complaints/:id', 'Take on, resolve or dismiss'),
+  refunds: on<Page<A.RefundRecord>, PageRequest>('GET', '/admin/assistance/refunds', 'Refund records. Paying them back is not part of this screen'),
+  audit: on<Page<AuditRecord>, PageRequest>('GET', '/admin/assistance/audit', 'What admins did'),
+  report: on<ReportRow[], { from: string; to: string }>('GET', '/admin/assistance/reports/summary', 'Totals for a period'),
+}

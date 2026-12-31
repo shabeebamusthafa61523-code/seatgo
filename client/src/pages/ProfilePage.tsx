@@ -1,3 +1,5 @@
+import { KeyRound, Wrench } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { SignOutButton } from '@/components/auth/SignOutButton'
 import { RoleSwitchLink } from '@/components/profile/RoleSwitchLink'
 import { PasswordCard } from '@/components/profile/PasswordCard'
@@ -101,6 +103,24 @@ export function ProfilePage() {
             !error && <SkeletonList count={2} itemClassName="h-48" />
           )}
           <RoleSwitchLink to="driver" />
+          <Card title="Provide other services">
+            <div className="flex flex-col gap-2">
+              <Link
+                to="/assistance/provider"
+                className="flex min-h-11 items-center gap-3 rounded-xl px-2 font-semibold transition hover:bg-mint"
+              >
+                <Wrench className="size-5 text-primary" aria-hidden />
+                <span>Roadside assistance provider</span>
+              </Link>
+              <Link
+                to="/rental/operator"
+                className="flex min-h-11 items-center gap-3 rounded-xl px-2 font-semibold transition hover:bg-mint"
+              >
+                <KeyRound className="size-5 text-primary" aria-hidden />
+                <span>Vehicle rental operator</span>
+              </Link>
+            </div>
+          </Card>
           <SignOutButton />
         </div>
       </div>
